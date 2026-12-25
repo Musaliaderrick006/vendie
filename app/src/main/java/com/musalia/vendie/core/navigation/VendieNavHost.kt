@@ -1,6 +1,17 @@
 package com.musalia.vendie.core.navigation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import com.musalia.vendie.core.ui.VendiePalette
+import com.musalia.vendie.core.ui.VendieRadius
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -243,6 +254,35 @@ fun VendieNavHost() {
             }
             composable(VendieTab.HUB.route) {
                 Column(modifier = Modifier.fillMaxSize()) {
+                    hubBundle.lastExportSummary?.let { summaryText ->
+                        Surface(
+                            color = VendiePalette.EmeraldSoft,
+                            shape = RoundedCornerShape(VendieRadius.Button),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = summaryText,
+                                    color = VendiePalette.EmeraldDark,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = {
+                                    hubBundle = VendieHubStateCoordinator.clearExportSummary(hubBundle)
+                                }) {
+                                    Text("OK")
+                                }
+                            }
+                        }
+                    }
                     VendieSubHub(
                         hubState = hubBundle.hubState,
                         businessName = activeBusiness?.name ?: "Vendie",

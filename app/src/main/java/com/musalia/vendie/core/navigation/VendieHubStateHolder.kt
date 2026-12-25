@@ -23,6 +23,9 @@ object VendieHubStateCoordinator {
     fun recordExportSummary(state: VendieHubBundleState, summary: String): VendieHubBundleState =
         state.copy(lastExportSummary = summary)
 
+    fun clearExportSummary(state: VendieHubBundleState): VendieHubBundleState =
+        state.copy(lastExportSummary = null)
+
     fun updatePassportConsent(
         state: VendieHubBundleState,
         shareLocation: Boolean = state.passportState.passport.consent.shareLocation,
