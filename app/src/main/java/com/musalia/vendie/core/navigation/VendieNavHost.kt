@@ -149,6 +149,11 @@ fun VendieNavHost() {
         BusinessAnalytics.compute(catalogUiState.items, ledgerUiState.entries, ledgerUiState.creditAccounts)
     }
 
+    val pendingSyncCount by remember(activeBusiness?.id) {
+        val id = activeBusiness?.id
+        if (id == null) kotlinx.coroutines.flow.flowOf(0) else db.syncDao().observePendingCount(id)
+    }.collectAsState(initial = 0)
+
     var hubBundle by remember(activeBusiness?.id) {
         mutableStateOf(
             VendieHubBundleState(
@@ -179,7 +184,7 @@ fun VendieNavHost() {
             lowStockCount = summary.lowStockCount,
             activeItemCount = summary.activeItemCount,
             currencyCode = activeBusiness?.currencyCode ?: "KES",
-            pendingSyncCount = 0
+            pendingSyncCount = pendingSyncCount
         )
     }
 
@@ -287,7 +292,7 @@ fun VendieNavHost() {
                         hubState = hubBundle.hubState,
                         businessName = activeBusiness?.name ?: "Vendie",
                         businessCategory = activeBusiness?.category ?: "Retail",
-                        pendingSyncCount = 0,
+                        pendingSyncCount = pendingSyncCount,
                         directoryState = directoryUiState,
                         workItemsState = workItemsUiState,
                         coachState = coachState,
@@ -304,7 +309,7 @@ fun VendieNavHost() {
                                 entries = ledgerUiState.entries,
                                 customerCount = directoryUiState.customers.size,
                                 supplierCount = directoryUiState.suppliers.size,
-                                pendingSyncCount = 0
+                                pendingSyncCount = pendingSyncCount
                             )
                             hubBundle = VendieHubStateCoordinator.recordExportSummary(
                                 hubBundle,
