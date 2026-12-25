@@ -1,20 +1,27 @@
 package com.musalia.vendie.feature.activity
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,8 +29,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.musalia.vendie.core.ui.VendiePalette
 import com.musalia.vendie.domain.model.CatalogItemRecord
 import com.musalia.vendie.domain.model.CreditAccountRecord
 import com.musalia.vendie.domain.model.LedgerEntryType
@@ -65,57 +75,62 @@ fun ActivityScreen(
     var showSaleDialog by remember { mutableStateOf(false) }
     var showExpenseDialog by remember { mutableStateOf(false) }
     var repayTarget by remember { mutableStateOf<CreditAccountRecord?>(null) }
-
     val openCreditTotal = uiState.creditAccounts.sumOf { it.balanceRemainingCents }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize().padding(16.dp),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Activity • $businessName", style = MaterialTheme.typography.headlineSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { showSaleDialog = true }, modifier = Modifier.weight(1f)) { Text("+ Sale") }
-                    OutlinedButton(onClick = { showExpenseDialog = true }, modifier = Modifier.weight(1f)) { Text("+ Expense") }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column {
+                    Text("SALES & LEDGER", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
+                    Text("Activity • $businessName", style = MaterialTheme.typography.headlineMedium)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = { showSaleDialog = true },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = VendiePalette.EmeraldPrimary)
+                    ) { Text("+ Record Sale") }
+                    OutlinedButton(
+                        onClick = { showExpenseDialog = true },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) { Text("+ Expense") }
                 }
             }
         }
 
-        uiState.errorMessage?.let { msg ->
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(msg, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                        TextButton(onClick = onDismissMessages) { Text("Dismiss") }
-                    }
-                }
-            }
-        }
-
-        uiState.statusMessage?.let { msg ->
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(msg, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                        TextButton(onClick = onDismissMessages) { Text("OK") }
-                    }
-                }
-            }
-        }
+        uiState.errorMessage?.let { msg -> item { StatusBanner(msg, isError = true, onDismiss = onDismissMessages) } }
+        uiState.statusMessage?.let { msg -> item { StatusBanner(msg, isError = false, onDismiss = onDismissMessages) } }
 
         if (openCreditTotal > 0L || uiState.creditAccounts.isNotEmpty()) {
             item {
-                Text(
-                    "Credit Accounts (${formatMoney(openCreditTotal, currencyCode)} open)",
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Credit Accounts", style = MaterialTheme.typography.titleMedium)
+                    Surface(shape = RoundedCornerShape(999.dp), color = VendiePalette.AmberSoft) {
+                        Text(
+                            "${formatMoney(openCreditTotal, currencyCode)} open",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VendiePalette.AmberAccent
+                        )
+                    }
+                }
             }
             items(uiState.creditAccounts, key = { it.id }) { acct ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            Text(acct.customerName, style = MaterialTheme.typography.titleSmall)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Row(Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(acct.customerName, style = MaterialTheme.typography.titleMedium)
                             Text(
                                 "Balance: ${formatMoney(acct.balanceRemainingCents, currencyCode)} • ${acct.status.name}",
                                 style = MaterialTheme.typography.bodySmall,
@@ -123,44 +138,50 @@ fun ActivityScreen(
                             )
                         }
                         if (acct.balanceRemainingCents > 0L) {
-                            OutlinedButton(onClick = { repayTarget = acct }) { Text("Settle") }
+                            OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = { repayTarget = acct }) { Text("Settle") }
                         }
                     }
                 }
             }
         }
 
-        item {
-            Text("Recent Ledger", style = MaterialTheme.typography.titleMedium)
-        }
+        item { Text("Recent Ledger", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp)) }
 
         if (uiState.entries.isEmpty()) {
             item {
-                Text(
-                    "No transactions recorded yet for $businessName.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("No transactions yet", style = MaterialTheme.typography.titleMedium)
+                        Text("Record a sale or expense above to start tracking cashflow for $businessName.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
 
         items(uiState.entries, key = { it.id }) { entry ->
-            val prefix = when (entry.type) {
-                LedgerEntryType.SALE, LedgerEntryType.CREDIT_PAYMENT -> "+"
-                LedgerEntryType.EXPENSE -> "-"
-            }
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            val isExpense = entry.type == LedgerEntryType.EXPENSE
+            val prefix = if (isExpense) "-" else "+"
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(entry.type.name.replace('_', ' '), style = MaterialTheme.typography.titleSmall)
-                        Text("$prefix${formatMoney(entry.amountCents, currencyCode)}", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            entry.paymentMethod.name.replace('_', ' ') +
+                                (entry.customerName?.let { " • $it" } ?: "") +
+                                (entry.note?.let { " • $it" } ?: ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Text(
-                        entry.paymentMethod.name +
-                            (entry.customerName?.let { " • $it" } ?: "") +
-                            (entry.note?.let { " • $it" } ?: ""),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        "$prefix${formatMoney(entry.amountCents, currencyCode)}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (isExpense) VendiePalette.Danger else VendiePalette.EmeraldPrimary
                     )
                 }
             }
@@ -168,38 +189,21 @@ fun ActivityScreen(
     }
 
     if (showSaleDialog) {
-        RecordSaleDialog(
-            currencyCode = currencyCode,
-            catalogItems = catalogItems,
-            isSaving = uiState.isSaving,
-            onDismiss = { showSaleDialog = false },
-            onSubmit = { amt, method, itemId, qty, cust, phone, note ->
-                onRecordSale(amt, method, itemId, qty, cust, phone, note) { showSaleDialog = false }
-            }
-        )
+        RecordSaleDialog(currencyCode, catalogItems, uiState.isSaving, { showSaleDialog = false }) { amt, method, itemId, qty, cust, phone, note ->
+            onRecordSale(amt, method, itemId, qty, cust, phone, note) { showSaleDialog = false }
+        }
     }
 
     if (showExpenseDialog) {
-        RecordExpenseDialog(
-            currencyCode = currencyCode,
-            isSaving = uiState.isSaving,
-            onDismiss = { showExpenseDialog = false },
-            onSubmit = { amt, method, note ->
-                onRecordExpense(amt, method, note) { showExpenseDialog = false }
-            }
-        )
+        RecordExpenseDialog(currencyCode, uiState.isSaving, { showExpenseDialog = false }) { amt, method, note ->
+            onRecordExpense(amt, method, note) { showExpenseDialog = false }
+        }
     }
 
     repayTarget?.let { acct ->
-        RepayCreditDialog(
-            account = acct,
-            currencyCode = currencyCode,
-            isSaving = uiState.isSaving,
-            onDismiss = { repayTarget = null },
-            onSubmit = { amt, method, note ->
-                onRecordCreditPayment(acct.id, amt, method, note) { repayTarget = null }
-            }
-        )
+        RepayCreditDialog(acct, currencyCode, uiState.isSaving, { repayTarget = null }) { amt, method, note ->
+            onRecordCreditPayment(acct.id, amt, method, note) { repayTarget = null }
+        }
     }
 }
 
@@ -224,7 +228,7 @@ private fun RecordSaleDialog(
         title = { Text("Record Sale") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(amount, { amount = it }, label = { Text("Amount ($currencyCode)") }, singleLine = true)
+                OutlinedTextField(amount, { amount = it }, label = { Text("Amount ($currencyCode)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(PaymentMethod.CASH, PaymentMethod.MOBILE_MONEY, PaymentMethod.CREDIT).forEach { pm ->
                         FilterChip(
@@ -236,50 +240,33 @@ private fun RecordSaleDialog(
                 }
                 if (catalogItems.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(
-                            selected = selectedItemId == null,
-                            onClick = { selectedItemId = null },
-                            label = { Text("No Stock") }
-                        )
+                        FilterChip(selected = selectedItemId == null, onClick = { selectedItemId = null }, label = { Text("No Stock") })
                         catalogItems.take(2).forEach { item ->
                             FilterChip(
                                 selected = selectedItemId == item.id,
                                 onClick = {
                                     selectedItemId = item.id
-                                    if (amount.isBlank()) {
-                                        amount = String.format(Locale.US, "%.2f", item.sellingPriceCents / 100.0)
-                                    }
+                                    if (amount.isBlank()) amount = String.format(Locale.US, "%.2f", item.sellingPriceCents / 100.0)
                                 },
                                 label = { Text(item.name) }
                             )
                         }
                     }
                     if (selectedItemId != null) {
-                        OutlinedTextField(quantity, { quantity = it }, label = { Text("Qty to deduct") }, singleLine = true)
+                        OutlinedTextField(quantity, { quantity = it }, label = { Text("Qty to deduct") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                     }
                 }
                 if (method == PaymentMethod.CREDIT) {
-                    OutlinedTextField(customer, { customer = it }, label = { Text("Customer Name *") }, singleLine = true)
-                    OutlinedTextField(phone, { phone = it }, label = { Text("Phone (optional)") }, singleLine = true)
+                    OutlinedTextField(customer, { customer = it }, label = { Text("Customer Name *") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(phone, { phone = it }, label = { Text("Phone (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 }
-                OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true)
+                OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = !isSaving,
-                onClick = {
-                    onSubmit(
-                        amount,
-                        method,
-                        selectedItemId,
-                        quantity,
-                        customer.ifBlank { null },
-                        phone.ifBlank { null },
-                        note.ifBlank { null }
-                    )
-                }
-            ) { Text("Save") }
+            TextButton(enabled = !isSaving, onClick = {
+                onSubmit(amount, method, selectedItemId, quantity, customer.ifBlank { null }, phone.ifBlank { null }, note.ifBlank { null })
+            }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
@@ -295,13 +282,12 @@ private fun RecordExpenseDialog(
     var amount by remember { mutableStateOf("") }
     var method by remember { mutableStateOf(PaymentMethod.CASH) }
     var note by remember { mutableStateOf("") }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Record Expense") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(amount, { amount = it }, label = { Text("Amount ($currencyCode)") }, singleLine = true)
+                OutlinedTextField(amount, { amount = it }, label = { Text("Amount ($currencyCode)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(PaymentMethod.CASH, PaymentMethod.MOBILE_MONEY, PaymentMethod.BANK_TRANSFER).forEach { pm ->
                         FilterChip(
@@ -311,15 +297,10 @@ private fun RecordExpenseDialog(
                         )
                     }
                 }
-                OutlinedTextField(note, { note = it }, label = { Text("Note (e.g., rent, packaging)") }, singleLine = true)
+                OutlinedTextField(note, { note = it }, label = { Text("Note (e.g., rent, packaging)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
             }
         },
-        confirmButton = {
-            TextButton(
-                enabled = !isSaving,
-                onClick = { onSubmit(amount, method, note.ifBlank { null }) }
-            ) { Text("Save") }
-        },
+        confirmButton = { TextButton(enabled = !isSaving, onClick = { onSubmit(amount, method, note.ifBlank { null }) }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
@@ -332,19 +313,16 @@ private fun RepayCreditDialog(
     onDismiss: () -> Unit,
     onSubmit: (String, PaymentMethod, String?) -> Unit
 ) {
-    var amount by remember {
-        mutableStateOf(String.format(Locale.US, "%.2f", account.balanceRemainingCents / 100.0))
-    }
+    var amount by remember { mutableStateOf(String.format(Locale.US, "%.2f", account.balanceRemainingCents / 100.0)) }
     var method by remember { mutableStateOf(PaymentMethod.MOBILE_MONEY) }
     var note by remember { mutableStateOf("") }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Settle ${account.customerName}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Open balance: ${formatMoney(account.balanceRemainingCents, currencyCode)}")
-                OutlinedTextField(amount, { amount = it }, label = { Text("Payment ($currencyCode)") }, singleLine = true)
+                OutlinedTextField(amount, { amount = it }, label = { Text("Payment ($currencyCode)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(PaymentMethod.CASH, PaymentMethod.MOBILE_MONEY).forEach { pm ->
                         FilterChip(
@@ -354,17 +332,26 @@ private fun RepayCreditDialog(
                         )
                     }
                 }
-                OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true)
+                OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
             }
         },
-        confirmButton = {
-            TextButton(
-                enabled = !isSaving,
-                onClick = { onSubmit(amount, method, note.ifBlank { null }) }
-            ) { Text("Apply") }
-        },
+        confirmButton = { TextButton(enabled = !isSaving, onClick = { onSubmit(amount, method, note.ifBlank { null }) }) { Text("Apply") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
+}
+
+@Composable
+private fun StatusBanner(message: String, isError: Boolean, onDismiss: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (isError) VendiePalette.DangerSoft else VendiePalette.EmeraldSoft,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(message, color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onDismiss) { Text(if (isError) "Dismiss" else "OK") }
+        }
+    }
 }
 
 private fun formatMoney(cents: Long, currencyCode: String): String =

@@ -1,15 +1,26 @@
 package com.musalia.vendie.feature.auth
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,9 +29,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.musalia.vendie.core.ui.VendiePalette
 
 @Composable
 fun AuthGateScreen(
@@ -30,23 +46,71 @@ fun AuthGateScreen(
     onRegister: (fullName: String, email: String, phone: String?, password: String) -> Unit,
     onResetPassword: (email: String, phone: String?, newPassword: String) -> Unit
 ) {
-    when (uiState.mode) {
-        AuthMode.WELCOME -> WelcomeScreen(uiState.infoMessage, { onSelectMode(AuthMode.SIGN_UP) }, { onSelectMode(AuthMode.LOGIN) })
-        AuthMode.LOGIN -> LoginScreen(uiState, onLogin, { onSelectMode(AuthMode.SIGN_UP) }, { onSelectMode(AuthMode.RECOVER) })
-        AuthMode.SIGN_UP -> SignUpScreen(uiState, onRegister, { onSelectMode(AuthMode.LOGIN) })
-        AuthMode.RECOVER -> RecoverPasswordScreen(uiState, onResetPassword, { onSelectMode(AuthMode.LOGIN) })
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        when (uiState.mode) {
+            AuthMode.WELCOME -> WelcomeScreen(uiState.infoMessage, { onSelectMode(AuthMode.SIGN_UP) }, { onSelectMode(AuthMode.LOGIN) })
+            AuthMode.LOGIN -> LoginScreen(uiState, onLogin, { onSelectMode(AuthMode.SIGN_UP) }, { onSelectMode(AuthMode.RECOVER) })
+            AuthMode.SIGN_UP -> SignUpScreen(uiState, onRegister, { onSelectMode(AuthMode.LOGIN) })
+            AuthMode.RECOVER -> RecoverPasswordScreen(uiState, onResetPassword, { onSelectMode(AuthMode.LOGIN) })
+        }
     }
 }
 
 @Composable
 private fun WelcomeScreen(infoMessage: String?, onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Vendie", style = MaterialTheme.typography.displaySmall)
-        Text("Run better. Grow smarter. Connect further.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Offline-first operating companion for small, informal, and independent businesses. Zero subscriptions required.", style = MaterialTheme.typography.bodyMedium)
-        infoMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-        Button(onClick = onCreateAccount, modifier = Modifier.fillMaxWidth()) { Text("Create Account") }
-        OutlinedButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text("Sign In") }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        Spacer(Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(VendiePalette.EmeraldPrimary, VendiePalette.EmeraldDark)))
+                .padding(28.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("OFFLINE-FIRST BUSINESS OS", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.78f))
+                Text("Vendie", style = MaterialTheme.typography.displaySmall, color = Color.White)
+                Text(
+                    "Run better. Grow smarter. Connect further.",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White.copy(alpha = 0.92f)
+                )
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Built for independent businesses", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Track stock, daily sales, expenses, customer credit, and live cashflow — completely offline with zero subscriptions.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                infoMessage?.let { BannerMessage(it, isError = false) }
+                Button(
+                    onClick = onCreateAccount,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = VendiePalette.EmeraldPrimary)
+                ) { Text("Create Account") }
+                OutlinedButton(
+                    onClick = onSignIn,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) { Text("Sign In") }
+            }
+        }
     }
 }
 
@@ -54,15 +118,19 @@ private fun WelcomeScreen(infoMessage: String?, onCreateAccount: () -> Unit, onS
 private fun LoginScreen(uiState: AuthUiState, onLogin: (String, String) -> Unit, onGoSignUp: () -> Unit, onGoRecover: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Sign In", style = MaterialTheme.typography.headlineMedium)
-        uiState.infoMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-        uiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(password, { password = it }, label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        Button(onClick = { onLogin(email, password) }, enabled = !uiState.isBusy, modifier = Modifier.fillMaxWidth()) { Text(if (uiState.isBusy) "Signing in..." else "Sign In") }
+    AuthFormScaffold(title = "Welcome back", subtitle = "Sign in to access your local businesses.") {
+        uiState.infoMessage?.let { BannerMessage(it, isError = false) }
+        uiState.errorMessage?.let { BannerMessage(it, isError = true) }
+        OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, shape = RoundedCornerShape(12.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(password, { password = it }, label = { Text("Password") }, singleLine = true, shape = RoundedCornerShape(12.dp), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        Button(
+            onClick = { onLogin(email, password) },
+            enabled = !uiState.isBusy,
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) { Text(if (uiState.isBusy) "Signing in..." else "Sign In") }
         TextButton(onClick = onGoRecover) { Text("Forgot password?") }
-        TextButton(onClick = onGoSignUp) { Text("Need an account? Sign up") }
+        TextButton(onClick = onGoSignUp) { Text("Need an account? Create one") }
     }
 }
 
@@ -72,14 +140,18 @@ private fun SignUpScreen(uiState: AuthUiState, onRegister: (String, String, Stri
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Create Account", style = MaterialTheme.typography.headlineMedium)
-        uiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        OutlinedTextField(fullName, { fullName = it }, label = { Text("Full Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(phone, { phone = it }, label = { Text("Phone (optional)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(password, { password = it }, label = { Text("Password (6+ chars)") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        Button(onClick = { onRegister(fullName, email, phone.ifBlank { null }, password) }, enabled = !uiState.isBusy, modifier = Modifier.fillMaxWidth()) { Text(if (uiState.isBusy) "Creating..." else "Create Account") }
+    AuthFormScaffold(title = "Create account", subtitle = "Your data stays encrypted on this device.") {
+        uiState.errorMessage?.let { BannerMessage(it, isError = true) }
+        OutlinedTextField(fullName, { fullName = it }, label = { Text("Full Name") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, shape = RoundedCornerShape(12.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(phone, { phone = it }, label = { Text("Phone (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(password, { password = it }, label = { Text("Password (6+ chars)") }, singleLine = true, shape = RoundedCornerShape(12.dp), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        Button(
+            onClick = { onRegister(fullName, email, phone.ifBlank { null }, password) },
+            enabled = !uiState.isBusy,
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) { Text(if (uiState.isBusy) "Creating..." else "Create Account") }
         TextButton(onClick = onGoLogin) { Text("Already have an account? Sign in") }
     }
 }
@@ -89,14 +161,59 @@ private fun RecoverPasswordScreen(uiState: AuthUiState, onResetPassword: (String
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Reset Local Password", style = MaterialTheme.typography.headlineMedium)
-        Text("Offline recovery verifies your saved account details and rotates the local salted hash.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        uiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        OutlinedTextField(email, { email = it }, label = { Text("Account Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(phone, { phone = it }, label = { Text("Saved Phone (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(newPassword, { newPassword = it }, label = { Text("New Password (6+ chars)") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        Button(onClick = { onResetPassword(email, phone.ifBlank { null }, newPassword) }, enabled = !uiState.isBusy, modifier = Modifier.fillMaxWidth()) { Text("Update Password") }
+    AuthFormScaffold(title = "Reset password", subtitle = "Verify your saved details to rotate your local salted hash.") {
+        uiState.errorMessage?.let { BannerMessage(it, isError = true) }
+        OutlinedTextField(email, { email = it }, label = { Text("Account Email") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(phone, { phone = it }, label = { Text("Saved Phone (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(newPassword, { newPassword = it }, label = { Text("New Password (6+ chars)") }, singleLine = true, shape = RoundedCornerShape(12.dp), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+        Button(
+            onClick = { onResetPassword(email, phone.ifBlank { null }, newPassword) },
+            enabled = !uiState.isBusy,
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) { Text("Update Password") }
         TextButton(onClick = onBackToLogin) { Text("Back to Sign In") }
+    }
+}
+
+@Composable
+private fun AuthFormScaffold(title: String, subtitle: String, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Spacer(Modifier.height(12.dp))
+        Text("VENDIE", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
+        Text(title, style = MaterialTheme.typography.headlineMedium)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun BannerMessage(text: String, isError: Boolean) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (isError) VendiePalette.DangerSoft else VendiePalette.EmeraldSoft,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(12.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark
+        )
     }
 }
