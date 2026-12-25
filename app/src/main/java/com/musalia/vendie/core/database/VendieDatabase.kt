@@ -9,13 +9,17 @@ import com.musalia.vendie.data.local.dao.BusinessDao
 import com.musalia.vendie.data.local.dao.BusinessMemberDao
 import com.musalia.vendie.data.local.dao.CatalogDao
 import com.musalia.vendie.data.local.dao.LedgerDao
+import com.musalia.vendie.data.local.dao.RunDao
 import com.musalia.vendie.data.local.dao.UserDao
 import com.musalia.vendie.data.local.entity.BusinessEntity
 import com.musalia.vendie.data.local.entity.BusinessMemberEntity
 import com.musalia.vendie.data.local.entity.CatalogItemEntity
 import com.musalia.vendie.data.local.entity.CreditAccountEntity
+import com.musalia.vendie.data.local.entity.CustomerEntity
 import com.musalia.vendie.data.local.entity.LedgerEntryEntity
+import com.musalia.vendie.data.local.entity.PaymentEntity
 import com.musalia.vendie.data.local.entity.StockMovementEntity
+import com.musalia.vendie.data.local.entity.SupplierEntity
 import com.musalia.vendie.data.local.entity.UserEntity
 
 @Database(
@@ -26,9 +30,12 @@ import com.musalia.vendie.data.local.entity.UserEntity
         CatalogItemEntity::class,
         StockMovementEntity::class,
         LedgerEntryEntity::class,
-        CreditAccountEntity::class
+        CreditAccountEntity::class,
+        CustomerEntity::class,
+        SupplierEntity::class,
+        PaymentEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -38,6 +45,7 @@ abstract class VendieDatabase : RoomDatabase() {
     abstract fun businessMemberDao(): BusinessMemberDao
     abstract fun catalogDao(): CatalogDao
     abstract fun ledgerDao(): LedgerDao
+    abstract fun runDao(): RunDao
 
     companion object {
         @Volatile

@@ -100,5 +100,64 @@ object VendieMigrations {
         }
     }
 
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `customers` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `name` TEXT NOT NULL,
+                    `phone` TEXT,
+                    `notes` TEXT,
+                    `isActive` INTEGER NOT NULL,
+                    `createdAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_customers_businessId` ON `customers` (`businessId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_customers_businessId_name` ON `customers` (`businessId`, `name`)")
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `suppliers` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `name` TEXT NOT NULL,
+                    `phone` TEXT,
+                    `supplyFocus` TEXT,
+                    `notes` TEXT,
+                    `isActive` INTEGER NOT NULL,
+                    `createdAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_suppliers_businessId` ON `suppliers` (`businessId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_suppliers_businessId_name` ON `suppliers` (`businessId`, `name`)")
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `payments` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `transactionRefId` TEXT NOT NULL,
+                    `amountCents` INTEGER NOT NULL,
+                    `method` TEXT NOT NULL,
+                    `reference` TEXT,
+                    `paidAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_payments_businessId` ON `payments` (`businessId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_payments_transactionRefId` ON `payments` (`transactionRefId`)")
+        }
+    }
+
+    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }
