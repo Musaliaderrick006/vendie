@@ -33,7 +33,9 @@ import com.musalia.vendie.core.session.SessionStore
 import com.musalia.vendie.data.repository.LocalAuthRepository
 import com.musalia.vendie.data.repository.LocalBusinessRepository
 import com.musalia.vendie.data.repository.LocalCatalogRepository
+import com.musalia.vendie.data.repository.LocalLedgerRepository
 import com.musalia.vendie.feature.activity.ActivityScreen
+import com.musalia.vendie.feature.activity.LedgerViewModel
 import com.musalia.vendie.feature.auth.AuthGateScreen
 import com.musalia.vendie.feature.auth.AuthViewModel
 import com.musalia.vendie.feature.business.BusinessScreen
@@ -60,15 +62,18 @@ fun VendieNavHost() {
     val authRepository = remember { LocalAuthRepository(db.userDao(), sessionStore) }
     val businessRepository = remember { LocalBusinessRepository(db.businessDao(), db.businessMemberDao(), sessionStore) }
     val catalogRepository = remember { LocalCatalogRepository(db.catalogDao()) }
+    val ledgerRepository = remember { LocalLedgerRepository(db.ledgerDao(), db.catalogDao()) }
 
     val authViewModel = remember { AuthViewModel(authRepository) }
     val onboardingViewModel = remember { BusinessOnboardingViewModel(businessRepository) }
     val catalogViewModel = remember { CatalogViewModel(catalogRepository) }
+    val ledgerViewModel = remember { LedgerViewModel(ledgerRepository) }
 
     val session by sessionStore.state.collectAsState()
     val authUiState by authViewModel.uiState.collectAsState()
     val onboardingUiState by onboardingViewModel.uiState.collectAsState()
     val catalogUiState by catalogViewModel.uiState.collectAsState()
+    val ledgerUiState by ledgerViewModel.uiState.collectAsState()
 
     val userId = session.activeUserId
     if (userId == null) {
@@ -82,7 +87,9 @@ fun VendieNavHost() {
     val activeBusiness = businesses.firstOrNull { it.id == session.activeBusinessId } ?: businesses.firstOrNull()
 
     LaunchedEffect(activeBusiness?.id) {
-        catalogViewModel.bindBusiness(activeBusiness?.id)
+        val id = activeBusiness?.id
+        catalogViewModel.bindBusiness(id)
+        ledgerViewModel.bindBusiness(id)
     }
 
     if (businesses.isEmpty() || showCreateBusinessSheet) {
@@ -137,7 +144,18 @@ fun VendieNavHost() {
                     onDismissMessages = catalogViewModel::clearMessages
                 )
             }
-            composable(VendieTab.ACTIVITY.route) { ActivityScreen() }
+            composable(VendieTab.ACTIVITY.route) {
+                ActivityScreen(
+                    businessName = activeBusiness?.name ?: "Business",
+                    currencyCode = activeBusiness?.currencyCode ?: "KES",
+                    catalogItems = catalogUiState.items,
+                    uiState = ledgerUiState,
+                    onRecordSale = ledgerViewModel::recordSale,
+                    onRecordExpense = ledgerViewModel::recordExpense,
+                    onRecordCreditPayment = ledgerViewModel::recordCreditPayment,
+                    onDismissMessages = ledgerViewModel::clearMessages
+                )
+            }
             composable(VendieTab.INSIGHTS.route) { InsightsScreen() }
             composable(VendieTab.MORE.route) {
                 MoreScreen(currentUser, activeBusiness, businesses, sessionStore::setActiveBusiness, { showCreateBusinessSheet = true }, authViewModel::logout)

@@ -1,0 +1,190 @@
+package com.musalia.vendie.data.repository
+
+import com.musalia.vendie.core.common.AppResult
+import com.musalia.vendie.core.common.IdGenerator
+import com.musalia.vendie.data.local.dao.CatalogDao
+import com.musalia.vendie.data.local.dao.LedgerDao
+import com.musalia.vendie.data.local.entity.CreditAccountEntity
+import com.musalia.vendie.data.local.entity.LedgerEntryEntity
+import com.musalia.vendie.data.local.entity.StockMovementEntity
+import com.musalia.vendie.domain.model.CreditAccountRecord
+import com.musalia.vendie.domain.model.CreditStatus
+import com.musalia.vendie.domain.model.LedgerEntryRecord
+import com.musalia.vendie.domain.model.LedgerEntryType
+import com.musalia.vendie.domain.model.PaymentMethod
+import com.musalia.vendie.domain.model.StockMovementType
+import com.musalia.vendie.domain.repository.LedgerRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class LocalLedgerRepository(
+    private val ledgerDao: LedgerDao,
+    private val catalogDao: CatalogDao
+) : LedgerRepository {
+
+    override fun observeEntries(businessId: String, limit: Int): Flow<List<LedgerEntryRecord>> =
+        ledgerDao.observeEntries(businessId, limit).map { list -> list.map { it.toDomain() } }
+
+    override fun observeCreditAccounts(businessId: String): Flow<List<CreditAccountRecord>> =
+        ledgerDao.observeCreditAccounts(businessId).map { list -> list.map { it.toDomain() } }
+
+    override suspend fun recordSale(
+        businessId: String,
+        amountCents: Long,
+        paymentMethod: PaymentMethod,
+        catalogItemId: String?,
+        quantity: Double?,
+        customerName: String?,
+        customerPhone: String?,
+        note: String?
+    ): AppResult<LedgerEntryRecord> {
+        if (amountCents <= 0L) return AppResult.Error("Sale amount must be greater than zero.")
+        val cleanCustomer = customerName?.trim()?.ifBlank { null }
+        if (paymentMethod == PaymentMethod.CREDIT && cleanCustomer == null) {
+            return AppResult.Error("Customer name is required for credit sales.")
+        }
+
+        val now = System.currentTimeMillis()
+        var stockSpec: LedgerDao.StockUpdateSpec? = null
+        var resolvedQty: Double? = null
+
+        if (catalogItemId != null) {
+            val qty = quantity ?: 1.0
+            if (qty <= 0.0) return AppResult.Error("Quantity must be positive.")
+            val item = catalogDao.findItem(businessId, catalogItemId)
+                ?: return AppResult.Error("Selected item not found in active business.")
+            val newQty = item.quantityOnHand - qty
+            if (newQty < 0.0) {
+                return AppResult.Error("Insufficient stock for ${item.name} (${item.quantityOnHand} ${item.unitLabel} left).")
+            }
+            resolvedQty = qty
+            stockSpec = LedgerDao.StockUpdateSpec(
+                dao = catalogDao,
+                businessId = businessId,
+                itemId = item.id,
+                newQuantity = newQty,
+                updatedAtEpochMs = now,
+                movement = StockMovementEntity(
+                    id = IdGenerator.newId(),
+                    businessId = businessId,
+                    itemId = item.id,
+                    type = StockMovementType.SALE_DEDUCTION,
+                    quantityDelta = -qty,
+                    unitCostCents = item.costPriceCents,
+                    note = note?.trim()?.ifBlank { "Sale ledger deduction" },
+                    createdAtEpochMs = now
+                )
+            )
+        }
+
+        val creditAccount = if (paymentMethod == PaymentMethod.CREDIT && cleanCustomer != null) {
+            CreditAccountEntity(
+                id = IdGenerator.newId(),
+                businessId = businessId,
+                customerName = cleanCustomer,
+                phone = customerPhone?.trim()?.ifBlank { null },
+                totalOwedCents = amountCents,
+                balanceRemainingCents = amountCents,
+                status = CreditStatus.OPEN,
+                updatedAtEpochMs = now
+            )
+        } else null
+
+        val entry = LedgerEntryEntity(
+            id = IdGenerator.newId(),
+            businessId = businessId,
+            type = LedgerEntryType.SALE,
+            paymentMethod = paymentMethod,
+            amountCents = amountCents,
+            catalogItemId = catalogItemId,
+            quantity = resolvedQty,
+            customerName = cleanCustomer,
+            note = note?.trim()?.ifBlank { null },
+            createdAtEpochMs = now
+        )
+
+        ledgerDao.recordSaleTransaction(entry, stockSpec, creditAccount)
+        return AppResult.Success(entry.toDomain())
+    }
+
+    override suspend fun recordExpense(
+        businessId: String,
+        amountCents: Long,
+        paymentMethod: PaymentMethod,
+        note: String?
+    ): AppResult<LedgerEntryRecord> {
+        if (amountCents <= 0L) return AppResult.Error("Expense amount must be greater than zero.")
+        val effectiveMethod = if (paymentMethod == PaymentMethod.CREDIT) PaymentMethod.CASH else paymentMethod
+        val entry = LedgerEntryEntity(
+            id = IdGenerator.newId(),
+            businessId = businessId,
+            type = LedgerEntryType.EXPENSE,
+            paymentMethod = effectiveMethod,
+            amountCents = amountCents,
+            note = note?.trim()?.ifBlank { null },
+            createdAtEpochMs = System.currentTimeMillis()
+        )
+        ledgerDao.insertEntry(entry)
+        return AppResult.Success(entry.toDomain())
+    }
+
+    override suspend fun recordCreditPayment(
+        businessId: String,
+        accountId: String,
+        amountCents: Long,
+        paymentMethod: PaymentMethod,
+        note: String?
+    ): AppResult<CreditAccountRecord> {
+        if (amountCents <= 0L) return AppResult.Error("Payment amount must be greater than zero.")
+        val account = ledgerDao.findCreditAccountById(businessId, accountId)
+            ?: return AppResult.Error("Credit account not found.")
+        if (account.balanceRemainingCents <= 0L) {
+            return AppResult.Error("This credit account is already settled.")
+        }
+
+        val applied = minOf(amountCents, account.balanceRemainingCents)
+        val remaining = account.balanceRemainingCents - applied
+        val now = System.currentTimeMillis()
+        val updated = account.copy(
+            balanceRemainingCents = remaining,
+            status = if (remaining == 0L) CreditStatus.SETTLED else CreditStatus.PARTIAL,
+            updatedAtEpochMs = now
+        )
+        val entry = LedgerEntryEntity(
+            id = IdGenerator.newId(),
+            businessId = businessId,
+            type = LedgerEntryType.CREDIT_PAYMENT,
+            paymentMethod = if (paymentMethod == PaymentMethod.CREDIT) PaymentMethod.CASH else paymentMethod,
+            amountCents = applied,
+            customerName = account.customerName,
+            note = note?.trim()?.ifBlank { "Credit repayment" },
+            createdAtEpochMs = now
+        )
+        ledgerDao.recordCreditPaymentTransaction(entry, updated)
+        return AppResult.Success(updated.toDomain())
+    }
+
+    private fun LedgerEntryEntity.toDomain() = LedgerEntryRecord(
+        id = id,
+        businessId = businessId,
+        type = type,
+        paymentMethod = paymentMethod,
+        amountCents = amountCents,
+        catalogItemId = catalogItemId,
+        quantity = quantity,
+        customerName = customerName,
+        note = note,
+        createdAtEpochMs = createdAtEpochMs
+    )
+
+    private fun CreditAccountEntity.toDomain() = CreditAccountRecord(
+        id = id,
+        businessId = businessId,
+        customerName = customerName,
+        phone = phone,
+        totalOwedCents = totalOwedCents,
+        balanceRemainingCents = balanceRemainingCents,
+        status = status,
+        updatedAtEpochMs = updatedAtEpochMs
+    )
+}
