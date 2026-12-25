@@ -32,6 +32,25 @@ object VendieMigrations {
                 """.trimIndent()
             )
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_catalog_items_businessId` ON `catalog_items` (`businessId`)")
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `stock_movements` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `catalogItemId` TEXT NOT NULL,
+                    `type` TEXT NOT NULL,
+                    `quantityDelta` REAL NOT NULL,
+                    `note` TEXT,
+                    `createdAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                    FOREIGN KEY(`catalogItemId`) REFERENCES `catalog_items`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_stock_movements_businessId` ON `stock_movements` (`businessId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_stock_movements_catalogItemId` ON `stock_movements` (`catalogItemId`)")
         }
     }
 
