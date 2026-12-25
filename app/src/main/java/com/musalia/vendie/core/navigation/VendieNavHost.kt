@@ -42,6 +42,7 @@ import com.musalia.vendie.data.repository.LocalTeamRepository
 import com.musalia.vendie.data.repository.LocalWorkItemRepository
 import com.musalia.vendie.domain.model.BusinessAnalytics
 import com.musalia.vendie.domain.model.BusinessPassportRecord
+import com.musalia.vendie.domain.model.OfflineBackupPackager
 import com.musalia.vendie.feature.activity.ActivityScreen
 import com.musalia.vendie.feature.activity.LedgerViewModel
 import com.musalia.vendie.feature.auth.AuthGateScreen
@@ -254,7 +255,22 @@ fun VendieNavHost() {
                         opportunities = emptyList(),
                         onNavigate = { route -> hubBundle = VendieHubStateCoordinator.openRoute(hubBundle, route) },
                         onBack = { hubBundle = VendieHubStateCoordinator.goBack(hubBundle) },
-                        onExportCsv = { },
+                        onExportCsv = {
+                            val activeId = activeBusiness?.id ?: "local"
+                            val bundle = OfflineBackupPackager.build(
+                                businessId = activeId,
+                                businessName = activeBusiness?.name ?: "Vendie",
+                                currencyCode = activeBusiness?.currencyCode ?: "KES",
+                                entries = ledgerUiState.entries,
+                                customerCount = directoryUiState.customers.size,
+                                supplierCount = directoryUiState.suppliers.size,
+                                pendingSyncCount = 0
+                            )
+                            hubBundle = VendieHubStateCoordinator.recordExportSummary(
+                                hubBundle,
+                                "Prepared ${bundle.suggestedFileName} (${bundle.manifest.ledgerRowCount} rows)"
+                            )
+                        },
                         onSelectDirectoryTab = directoryViewModel::selectTab,
                         onAddCustomer = directoryViewModel::addCustomer,
                         onAddSupplier = directoryViewModel::addSupplier,

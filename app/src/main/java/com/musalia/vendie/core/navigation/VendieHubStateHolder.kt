@@ -6,7 +6,8 @@ import com.musalia.vendie.feature.passport.PassportUiState
 data class VendieHubBundleState(
     val hubState: VendieSubHubState = VendieSubHubState(),
     val selectedPeriod: ReportingPeriod = ReportingPeriod.THIS_MONTH,
-    val passportState: PassportUiState
+    val passportState: PassportUiState,
+    val lastExportSummary: String? = null
 )
 
 object VendieHubStateCoordinator {
@@ -18,6 +19,9 @@ object VendieHubStateCoordinator {
 
     fun selectPeriod(state: VendieHubBundleState, period: ReportingPeriod): VendieHubBundleState =
         state.copy(selectedPeriod = period)
+
+    fun recordExportSummary(state: VendieHubBundleState, summary: String): VendieHubBundleState =
+        state.copy(lastExportSummary = summary)
 
     fun updatePassportConsent(
         state: VendieHubBundleState,
