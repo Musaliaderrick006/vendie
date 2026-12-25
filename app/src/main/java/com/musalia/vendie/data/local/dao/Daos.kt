@@ -8,6 +8,8 @@ import androidx.room.Transaction
 import com.musalia.vendie.data.local.entity.BusinessEntity
 import com.musalia.vendie.data.local.entity.BusinessMemberEntity
 import com.musalia.vendie.data.local.entity.UserEntity
+import com.musalia.vendie.domain.model.BusinessMemberDetail
+import com.musalia.vendie.domain.model.BusinessRole
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -61,6 +63,27 @@ interface BusinessMemberDao {
     @Query("SELECT * FROM business_members WHERE businessId = :businessId AND userId = :userId AND isActive = 1 LIMIT 1")
     suspend fun findMembership(businessId: String, userId: String): BusinessMemberEntity?
 
+    @Query("SELECT * FROM business_members WHERE businessId = :businessId AND userId = :userId LIMIT 1")
+    suspend fun findAnyMembership(businessId: String, userId: String): BusinessMemberEntity?
+
     @Query("SELECT * FROM business_members WHERE businessId = :businessId AND isActive = 1")
     fun observeActiveMembers(businessId: String): Flow<List<BusinessMemberEntity>>
+
+    @Query(
+        """
+        SELECT m.id AS membershipId, m.businessId AS businessId, m.userId AS userId,
+               u.fullName AS fullName, u.email AS email, m.role AS role, m.isActive AS isActive
+        FROM business_members m
+        INNER JOIN users u ON m.userId = u.id
+        WHERE m.businessId = :businessId AND m.isActive = 1
+        ORDER BY CASE m.role WHEN 'OWNER' THEN 0 ELSE 1 END, u.fullName COLLATE NOCASE ASC
+        """
+    )
+    fun observeActiveMemberDetails(businessId: String): Flow<List<BusinessMemberDetail>>
+
+    @Query("UPDATE business_members SET role = :role, isActive = 1 WHERE id = :membershipId AND businessId = :businessId")
+    suspend fun updateRoleAndActivate(businessId: String, membershipId: String, role: BusinessRole)
+
+    @Query("UPDATE business_members SET isActive = 0 WHERE id = :membershipId AND businessId = :businessId")
+    suspend fun deactivate(businessId: String, membershipId: String)
 }
