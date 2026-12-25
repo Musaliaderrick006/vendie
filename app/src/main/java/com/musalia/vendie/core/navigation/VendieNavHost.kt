@@ -34,6 +34,7 @@ import com.musalia.vendie.data.repository.LocalAuthRepository
 import com.musalia.vendie.data.repository.LocalBusinessRepository
 import com.musalia.vendie.data.repository.LocalCatalogRepository
 import com.musalia.vendie.data.repository.LocalLedgerRepository
+import com.musalia.vendie.domain.model.BusinessAnalytics
 import com.musalia.vendie.feature.activity.ActivityScreen
 import com.musalia.vendie.feature.activity.LedgerViewModel
 import com.musalia.vendie.feature.auth.AuthGateScreen
@@ -105,9 +106,20 @@ fun VendieNavHost() {
         return
     }
 
+    val summary = remember(catalogUiState.items, ledgerUiState.entries, ledgerUiState.creditAccounts) {
+        BusinessAnalytics.compute(catalogUiState.items, ledgerUiState.entries, ledgerUiState.creditAccounts)
+    }
+
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val navigateToTab: (VendieTab) -> Unit = { tab ->
+        navController.navigate(tab.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -116,13 +128,7 @@ fun VendieNavHost() {
                     val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
                     NavigationBarItem(
                         selected = selected,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { navigateToTab(tab) },
                         icon = { Icon(tab.icon, tab.label) },
                         label = { Text(tab.label) }
                     )
@@ -131,7 +137,16 @@ fun VendieNavHost() {
         }
     ) { innerPadding ->
         NavHost(navController, startDestination = VendieTab.HOME.route, modifier = Modifier.padding(innerPadding)) {
-            composable(VendieTab.HOME.route) { HomeScreen() }
+            composable(VendieTab.HOME.route) {
+                HomeScreen(
+                    businessName = activeBusiness?.name ?: "Vendie",
+                    currencyCode = activeBusiness?.currencyCode ?: "KES",
+                    summary = summary,
+                    onOpenActivity = { navigateToTab(VendieTab.ACTIVITY) },
+                    onOpenBusiness = { navigateToTab(VendieTab.BUSINESS) },
+                    onOpenInsights = { navigateToTab(VendieTab.INSIGHTS) }
+                )
+            }
             composable(VendieTab.BUSINESS.route) {
                 BusinessScreen(
                     businessName = activeBusiness?.name ?: "Business",
@@ -156,7 +171,14 @@ fun VendieNavHost() {
                     onDismissMessages = ledgerViewModel::clearMessages
                 )
             }
-            composable(VendieTab.INSIGHTS.route) { InsightsScreen() }
+            composable(VendieTab.INSIGHTS.route) {
+                InsightsScreen(
+                    businessName = activeBusiness?.name ?: "Business",
+                    currencyCode = activeBusiness?.currencyCode ?: "KES",
+                    summary = summary,
+                    entries = ledgerUiState.entries
+                )
+            }
             composable(VendieTab.MORE.route) {
                 MoreScreen(currentUser, activeBusiness, businesses, sessionStore::setActiveBusiness, { showCreateBusinessSheet = true }, authViewModel::logout)
             }
