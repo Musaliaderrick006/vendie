@@ -13,26 +13,35 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.musalia.vendie.core.database.VendieDatabase
+import com.musalia.vendie.core.session.SessionStore
+import com.musalia.vendie.data.repository.LocalAuthRepository
+import com.musalia.vendie.data.repository.LocalBusinessRepository
 import com.musalia.vendie.feature.activity.ActivityScreen
+import com.musalia.vendie.feature.auth.AuthGateScreen
+import com.musalia.vendie.feature.auth.AuthViewModel
 import com.musalia.vendie.feature.business.BusinessScreen
 import com.musalia.vendie.feature.home.HomeScreen
 import com.musalia.vendie.feature.insights.InsightsScreen
 import com.musalia.vendie.feature.more.MoreScreen
+import com.musalia.vendie.feature.onboarding.BusinessOnboardingViewModel
+import com.musalia.vendie.feature.onboarding.CreateBusinessScreen
 
-enum class VendieTab(
-    val route: String,
-    val label: String,
-    val icon: ImageVector
-) {
+enum class VendieTab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Home", Icons.Outlined.Home),
     BUSINESS("business", "Business", Icons.Outlined.Storefront),
     ACTIVITY("activity", "Activity", Icons.AutoMirrored.Outlined.ReceiptLong),
@@ -42,6 +51,42 @@ enum class VendieTab(
 
 @Composable
 fun VendieNavHost() {
+    val context = LocalContext.current
+    val db = remember { VendieDatabase.getInstance(context) }
+    val sessionStore = remember { SessionStore(context) }
+    val authRepository = remember { LocalAuthRepository(db.userDao(), sessionStore) }
+    val businessRepository = remember { LocalBusinessRepository(db.businessDao(), db.businessMemberDao(), sessionStore) }
+    val authViewModel = remember { AuthViewModel(authRepository) }
+    val onboardingViewModel = remember { BusinessOnboardingViewModel(businessRepository) }
+
+    val session by sessionStore.state.collectAsState()
+    val authUiState by authViewModel.uiState.collectAsState()
+    val onboardingUiState by onboardingViewModel.uiState.collectAsState()
+
+    val userId = session.activeUserId
+    if (userId == null) {
+        AuthGateScreen(authUiState, authViewModel::setMode, authViewModel::login, authViewModel::register, authViewModel::resetPassword)
+        return
+    }
+
+    val currentUser by remember(userId) { authRepository.observeUser(userId) }.collectAsState(initial = null)
+    val businesses by remember(userId) { businessRepository.observeAccessibleBusinesses(userId) }.collectAsState(initial = emptyList())
+    var showCreateBusinessSheet by remember { mutableStateOf(false) }
+    val activeBusiness = businesses.firstOrNull { it.id == session.activeBusinessId } ?: businesses.firstOrNull()
+
+    if (businesses.isEmpty() || showCreateBusinessSheet) {
+        CreateBusinessScreen(
+            uiState = onboardingUiState,
+            onCreate = { name, category, description, country, currencyCode, locationLabel ->
+                onboardingViewModel.createBusiness(userId, name, category, description, country, currencyCode, locationLabel) {
+                    showCreateBusinessSheet = false
+                }
+            },
+            onCancel = if (businesses.isNotEmpty()) ({ showCreateBusinessSheet = false }) else null
+        )
+        return
+    }
+
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -55,30 +100,26 @@ fun VendieNavHost() {
                         selected = selected,
                         onClick = {
                             navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                                 launchSingleTop = true
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(imageVector = tab.icon, contentDescription = tab.label) },
-                        label = { Text(text = tab.label) }
+                        icon = { Icon(tab.icon, tab.label) },
+                        label = { Text(tab.label) }
                     )
                 }
             }
         }
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = VendieTab.HOME.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
+        NavHost(navController, startDestination = VendieTab.HOME.route, modifier = Modifier.padding(innerPadding)) {
             composable(VendieTab.HOME.route) { HomeScreen() }
             composable(VendieTab.BUSINESS.route) { BusinessScreen() }
             composable(VendieTab.ACTIVITY.route) { ActivityScreen() }
             composable(VendieTab.INSIGHTS.route) { InsightsScreen() }
-            composable(VendieTab.MORE.route) { MoreScreen() }
+            composable(VendieTab.MORE.route) {
+                MoreScreen(currentUser, activeBusiness, businesses, sessionStore::setActiveBusiness, { showCreateBusinessSheet = true }, authViewModel::logout)
+            }
         }
     }
 }

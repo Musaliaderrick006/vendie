@@ -15,6 +15,8 @@ data class UserEntity(
     val fullName: String,
     val email: String,
     val phone: String? = null,
+    val passwordHash: String,
+    val passwordSalt: String,
     val createdAtEpochMs: Long
 )
 

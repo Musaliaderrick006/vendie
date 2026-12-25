@@ -18,7 +18,7 @@ import com.musalia.vendie.data.local.entity.UserEntity
         BusinessEntity::class,
         BusinessMemberEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -37,7 +37,10 @@ abstract class VendieDatabase : RoomDatabase() {
                     context.applicationContext,
                     VendieDatabase::class.java,
                     "vendie.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }
