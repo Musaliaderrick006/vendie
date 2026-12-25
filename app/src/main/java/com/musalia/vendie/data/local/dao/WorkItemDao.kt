@@ -9,12 +9,15 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface WorkItemDao {
-    @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insert(item: WorkItemEntity)
-
     @Query("SELECT * FROM work_items WHERE businessId = :businessId ORDER BY createdAtEpochMs DESC")
     fun observeByBusiness(businessId: String): Flow<List<WorkItemEntity>>
 
-    @Query("UPDATE work_items SET status = :status WHERE id = :id AND businessId = :businessId")
-    suspend fun updateStatus(businessId: String, id: String, status: String)
+    @Query("SELECT * FROM work_items WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): WorkItemEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(item: WorkItemEntity)
+
+    @Query("UPDATE work_items SET status = :status WHERE id = :id")
+    suspend fun updateStatus(id: String, status: String)
 }

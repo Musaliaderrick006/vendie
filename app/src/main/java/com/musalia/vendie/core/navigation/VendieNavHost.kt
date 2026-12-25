@@ -1,9 +1,12 @@
 package com.musalia.vendie.core.navigation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Storefront
@@ -33,27 +36,35 @@ import com.musalia.vendie.core.session.SessionStore
 import com.musalia.vendie.data.repository.LocalAuthRepository
 import com.musalia.vendie.data.repository.LocalBusinessRepository
 import com.musalia.vendie.data.repository.LocalCatalogRepository
+import com.musalia.vendie.data.repository.LocalDirectoryRepository
 import com.musalia.vendie.data.repository.LocalLedgerRepository
 import com.musalia.vendie.data.repository.LocalTeamRepository
+import com.musalia.vendie.data.repository.LocalWorkItemRepository
 import com.musalia.vendie.domain.model.BusinessAnalytics
+import com.musalia.vendie.domain.model.BusinessPassportRecord
 import com.musalia.vendie.feature.activity.ActivityScreen
 import com.musalia.vendie.feature.activity.LedgerViewModel
 import com.musalia.vendie.feature.auth.AuthGateScreen
 import com.musalia.vendie.feature.auth.AuthViewModel
 import com.musalia.vendie.feature.business.BusinessScreen
 import com.musalia.vendie.feature.business.CatalogViewModel
+import com.musalia.vendie.feature.business.DirectoryViewModel
+import com.musalia.vendie.feature.business.WorkItemsViewModel
 import com.musalia.vendie.feature.home.HomeScreen
+import com.musalia.vendie.feature.insights.CoachStateBuilder
 import com.musalia.vendie.feature.insights.InsightsScreen
 import com.musalia.vendie.feature.more.MoreScreen
 import com.musalia.vendie.feature.more.TeamViewModel
 import com.musalia.vendie.feature.onboarding.BusinessOnboardingViewModel
 import com.musalia.vendie.feature.onboarding.CreateBusinessScreen
+import com.musalia.vendie.feature.passport.PassportUiState
 
 enum class VendieTab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Home", Icons.Outlined.Home),
     BUSINESS("business", "Business", Icons.Outlined.Storefront),
     ACTIVITY("activity", "Activity", Icons.AutoMirrored.Outlined.ReceiptLong),
     INSIGHTS("insights", "Insights", Icons.Outlined.Analytics),
+    HUB("hub", "Hub", Icons.Outlined.Dashboard),
     MORE("more", "More", Icons.Outlined.MoreHoriz)
 }
 
@@ -67,12 +78,16 @@ fun VendieNavHost() {
     val catalogRepository = remember { LocalCatalogRepository(db.catalogDao()) }
     val ledgerRepository = remember { LocalLedgerRepository(db.ledgerDao(), db.catalogDao()) }
     val teamRepository = remember { LocalTeamRepository(db.businessMemberDao(), db.userDao()) }
+    val directoryRepository = remember { LocalDirectoryRepository(db.runDao()) }
+    val workItemRepository = remember { LocalWorkItemRepository(db.workItemDao()) }
 
     val authViewModel = remember { AuthViewModel(authRepository) }
     val onboardingViewModel = remember { BusinessOnboardingViewModel(businessRepository) }
     val catalogViewModel = remember { CatalogViewModel(catalogRepository) }
     val ledgerViewModel = remember { LedgerViewModel(ledgerRepository) }
     val teamViewModel = remember { TeamViewModel(teamRepository) }
+    val directoryViewModel = remember { DirectoryViewModel(directoryRepository) }
+    val workItemsViewModel = remember { WorkItemsViewModel(workItemRepository) }
 
     val session by sessionStore.state.collectAsState()
     val authUiState by authViewModel.uiState.collectAsState()
@@ -80,6 +95,8 @@ fun VendieNavHost() {
     val catalogUiState by catalogViewModel.uiState.collectAsState()
     val ledgerUiState by ledgerViewModel.uiState.collectAsState()
     val teamUiState by teamViewModel.uiState.collectAsState()
+    val directoryUiState by directoryViewModel.uiState.collectAsState()
+    val workItemsUiState by workItemsViewModel.uiState.collectAsState()
 
     val userId = session.activeUserId
     if (userId == null) {
@@ -97,6 +114,10 @@ fun VendieNavHost() {
         catalogViewModel.bindBusiness(id)
         ledgerViewModel.bindBusiness(id)
         teamViewModel.bindBusiness(id)
+        if (id != null) {
+            directoryViewModel.bindBusiness(id)
+            workItemsViewModel.bindBusiness(id)
+        }
     }
 
     if (businesses.isEmpty() || showCreateBusinessSheet) {
@@ -114,6 +135,40 @@ fun VendieNavHost() {
 
     val summary = remember(catalogUiState.items, ledgerUiState.entries, ledgerUiState.creditAccounts) {
         BusinessAnalytics.compute(catalogUiState.items, ledgerUiState.entries, ledgerUiState.creditAccounts)
+    }
+
+    var hubBundle by remember(activeBusiness?.id) {
+        mutableStateOf(
+            VendieHubBundleState(
+                passportState = PassportUiState(
+                    passport = BusinessPassportRecord(
+                        businessId = activeBusiness?.id ?: "local",
+                        displayName = activeBusiness?.name ?: "Vendie",
+                        category = activeBusiness?.category ?: "Retail",
+                        updatedAtEpochMs = System.currentTimeMillis()
+                    )
+                )
+            )
+        )
+    }
+
+    val coachState = remember(
+        ledgerUiState.entries,
+        hubBundle.selectedPeriod,
+        summary.openCreditCents,
+        summary.lowStockCount,
+        summary.activeItemCount,
+        activeBusiness?.currencyCode
+    ) {
+        CoachStateBuilder.build(
+            entries = ledgerUiState.entries,
+            selectedPeriod = hubBundle.selectedPeriod,
+            openCreditCents = summary.openCreditCents,
+            lowStockCount = summary.lowStockCount,
+            activeItemCount = summary.activeItemCount,
+            currencyCode = activeBusiness?.currencyCode ?: "KES",
+            pendingSyncCount = 0
+        )
     }
 
     val navController = rememberNavController()
@@ -184,6 +239,37 @@ fun VendieNavHost() {
                     summary = summary,
                     entries = ledgerUiState.entries
                 )
+            }
+            composable(VendieTab.HUB.route) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    VendieSubHub(
+                        hubState = hubBundle.hubState,
+                        businessName = activeBusiness?.name ?: "Vendie",
+                        businessCategory = activeBusiness?.category ?: "Retail",
+                        pendingSyncCount = 0,
+                        directoryState = directoryUiState,
+                        workItemsState = workItemsUiState,
+                        coachState = coachState,
+                        passportState = hubBundle.passportState,
+                        opportunities = emptyList(),
+                        onNavigate = { route -> hubBundle = VendieHubStateCoordinator.openRoute(hubBundle, route) },
+                        onBack = { hubBundle = VendieHubStateCoordinator.goBack(hubBundle) },
+                        onExportCsv = { },
+                        onSelectDirectoryTab = directoryViewModel::selectTab,
+                        onAddCustomer = directoryViewModel::addCustomer,
+                        onAddSupplier = directoryViewModel::addSupplier,
+                        onDismissDirectoryMessages = directoryViewModel::dismissMessages,
+                        onSelectWorkKind = workItemsViewModel::selectKind,
+                        onCreateWorkItem = workItemsViewModel::createWorkItem,
+                        onAdvanceWorkStatus = workItemsViewModel::advanceStatus,
+                        onDismissWorkMessages = workItemsViewModel::dismissMessages,
+                        onSelectCoachPeriod = { period -> hubBundle = VendieHubStateCoordinator.selectPeriod(hubBundle, period) },
+                        onTogglePassportLocation = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareLocation = v) },
+                        onTogglePassportHistory = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareOperatingHistory = v) },
+                        onTogglePassportPerformance = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, sharePerformanceIndicators = v) },
+                        onTogglePassportContact = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareContactDetails = v) }
+                    )
+                }
             }
             composable(VendieTab.MORE.route) {
                 MoreScreen(

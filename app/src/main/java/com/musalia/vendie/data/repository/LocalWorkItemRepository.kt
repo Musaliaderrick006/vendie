@@ -17,19 +17,7 @@ class LocalWorkItemRepository(
 
     override fun observeWorkItems(businessId: String): Flow<List<WorkItemRecord>> =
         workItemDao.observeByBusiness(businessId).map { list ->
-            list.map {
-                WorkItemRecord(
-                    id = it.id,
-                    businessId = it.businessId,
-                    kind = runCatching { WorkItemKind.valueOf(it.kind) }.getOrDefault(WorkItemKind.ORDER),
-                    title = it.title,
-                    customerName = it.customerName,
-                    status = runCatching { WorkItemStatus.valueOf(it.status) }.getOrDefault(WorkItemStatus.PENDING),
-                    estimatedAmountCents = it.estimatedAmountCents,
-                    scheduledAtEpochMs = it.scheduledAtEpochMs,
-                    createdAtEpochMs = it.createdAtEpochMs
-                )
-            }
+            list.map { it.toRecord() }
         }
 
     override suspend fun createWorkItem(
@@ -41,7 +29,9 @@ class LocalWorkItemRepository(
         scheduledAtEpochMs: Long?
     ): AppResult<WorkItemRecord> {
         val cleanTitle = title.trim()
-        if (cleanTitle.isEmpty()) return AppResult.Error("Title is required.")
+        if (cleanTitle.isEmpty()) {
+            return AppResult.Error("Work item title is required.")
+        }
         if (estimatedAmountCents != null && estimatedAmountCents < 0L) {
             return AppResult.Error("Estimated amount cannot be negative.")
         }
@@ -57,23 +47,29 @@ class LocalWorkItemRepository(
             scheduledAtEpochMs = scheduledAtEpochMs,
             createdAtEpochMs = now
         )
-        workItemDao.insert(entity)
-        return AppResult.Success(
-            WorkItemRecord(
-                id = entity.id,
-                businessId = entity.businessId,
-                kind = kind,
-                title = entity.title,
-                customerName = entity.customerName,
-                status = WorkItemStatus.PENDING,
-                estimatedAmountCents = entity.estimatedAmountCents,
-                scheduledAtEpochMs = entity.scheduledAtEpochMs,
-                createdAtEpochMs = entity.createdAtEpochMs
-            )
-        )
+        workItemDao.upsert(entity)
+        return AppResult.Success(entity.toRecord())
     }
 
-    override suspend fun updateStatus(businessId: String, workItemId: String, newStatus: WorkItemStatus) {
-        workItemDao.updateStatus(businessId, workItemId, newStatus.name)
+    override suspend fun updateStatus(
+        businessId: String,
+        workItemId: String,
+        newStatus: WorkItemStatus
+    ) {
+        val existing = workItemDao.getById(workItemId) ?: return
+        if (existing.businessId != businessId) return
+        workItemDao.updateStatus(workItemId, newStatus.name)
     }
+
+    private fun WorkItemEntity.toRecord(): WorkItemRecord = WorkItemRecord(
+        id = id,
+        businessId = businessId,
+        kind = runCatching { WorkItemKind.valueOf(kind) }.getOrDefault(WorkItemKind.ORDER),
+        title = title,
+        customerName = customerName,
+        status = runCatching { WorkItemStatus.valueOf(status) }.getOrDefault(WorkItemStatus.PENDING),
+        estimatedAmountCents = estimatedAmountCents,
+        scheduledAtEpochMs = scheduledAtEpochMs,
+        createdAtEpochMs = createdAtEpochMs
+    )
 }
