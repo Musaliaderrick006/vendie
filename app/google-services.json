@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "49365466325",
+    "project_id": "vendieapp-10ede",
+    "storage_bucket": "vendieapp-10ede.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:49365466325:android:7b3443a857f96114f7b65c",
+        "android_client_info": {
+          "package_name": "com.musalia.vendie"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCsMXL-sJuvYYX4IcjzAza0F9Z77jO5sPs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

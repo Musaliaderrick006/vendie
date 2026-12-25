@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Vendie</string>
+    <string name="product_list_title">Products</string>
+    <string name="menu">Menu</string>
+    <string name="product_list">Products</string>
+    <string name="add_product">Add Product</string>
+    <string name="product_image">Product Image</string>
+    <string name="price">Price</string>
+    <string name="edit">Edit</string>
+    <string name="home">Home</string>
+    <string name="add">Add</string>
+    <string name="back">Back</string>
+    <string name="edit_product">Edit Product</string>
+    <string name="image_selected">Image Selected!</string>
+    <string name="product_name">Product Name</string>
+    <string name="description">Description</string>
+    <string name="quantity">Quantity</string>
+    <string name="category">Category</string>
+    <string name="change_image">Change Image</string>
+    <string name="update_product_button">Update Product</string>
+    <string name="invalid_price">Invalid price entered!</string>
+    <string name="product_updated">Product Updated!</string>
+    <string name="no_product_id">No product ID provided.</string>
+    <string name="go_back">Go Back</string>
+    <string name="product_not_found">Product not found.</string>
+    <string name="vendie">Vendie</string>
+    <string name="splash_subtitle">Your small hanndy app</string>
+    <string name="name">Name</string>
+    <string name="pick_image">Pick Image</string>
+    <string name="tap_to_pick_image">Tap to pick image</string>
+
+</resources>
