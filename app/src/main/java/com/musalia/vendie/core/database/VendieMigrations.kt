@@ -159,5 +159,49 @@ object VendieMigrations {
         }
     }
 
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `sync_operations` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `operationType` TEXT NOT NULL,
+                    `recordId` TEXT NOT NULL,
+                    `idempotencyKey` TEXT NOT NULL,
+                    `status` TEXT NOT NULL,
+                    `retryCount` INTEGER NOT NULL,
+                    `lastError` TEXT,
+                    `createdAtEpochMs` INTEGER NOT NULL,
+                    `updatedAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_sync_operations_businessId` ON `sync_operations` (`businessId`)")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_sync_operations_idempotencyKey` ON `sync_operations` (`idempotencyKey`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_sync_operations_businessId_status` ON `sync_operations` (`businessId`, `status`)")
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `audit_events` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `userId` TEXT,
+                    `action` TEXT NOT NULL,
+                    `recordRef` TEXT,
+                    `details` TEXT,
+                    `createdAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_audit_events_businessId` ON `audit_events` (`businessId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_audit_events_businessId_createdAtEpochMs` ON `audit_events` (`businessId`, `createdAtEpochMs`)")
+        }
+    }
+
+    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 }

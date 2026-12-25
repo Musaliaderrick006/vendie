@@ -1,5 +1,6 @@
 # Known Issues
 
-- Pre-patch MIGRATION_2_3 omitted stock_movements (fixed in this step; add automated migration test coverage).
-- Sales currently record single-payment entries rather than separate multi-payment split rows.
-- Customers, suppliers, orders/jobs, reversals, and WorkManager sync queue are not yet implemented.
+- DirectoryScreen, split-payment entry, and reversal actions still need final route wiring into MainActivity / ActivityScreen.
+- TransactionItem (multi-line sales with historical cost/price snapshots) and Orders/Jobs/Appointments are not yet implemented.
+- WorkManager background sync worker and self-hosted Appwrite adapter are not yet implemented (queue table sync_operations is ready).
+- English/Swahili (values-sw) localization, encrypted token storage, account/data deletion flow, Room migration instrumented tests, and signed release APK remain pending.
