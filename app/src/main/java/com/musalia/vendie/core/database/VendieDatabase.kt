@@ -50,7 +50,7 @@ abstract class VendieDatabase : RoomDatabase() {
                     VendieDatabase::class.java,
                     "vendie.db"
                 )
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(*VendieMigrations.ALL)
                     .build()
                     .also { INSTANCE = it }
             }
