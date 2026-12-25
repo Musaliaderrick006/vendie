@@ -13,6 +13,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,10 +32,12 @@ import com.musalia.vendie.core.database.VendieDatabase
 import com.musalia.vendie.core.session.SessionStore
 import com.musalia.vendie.data.repository.LocalAuthRepository
 import com.musalia.vendie.data.repository.LocalBusinessRepository
+import com.musalia.vendie.data.repository.LocalCatalogRepository
 import com.musalia.vendie.feature.activity.ActivityScreen
 import com.musalia.vendie.feature.auth.AuthGateScreen
 import com.musalia.vendie.feature.auth.AuthViewModel
 import com.musalia.vendie.feature.business.BusinessScreen
+import com.musalia.vendie.feature.business.CatalogViewModel
 import com.musalia.vendie.feature.home.HomeScreen
 import com.musalia.vendie.feature.insights.InsightsScreen
 import com.musalia.vendie.feature.more.MoreScreen
@@ -56,12 +59,16 @@ fun VendieNavHost() {
     val sessionStore = remember { SessionStore(context) }
     val authRepository = remember { LocalAuthRepository(db.userDao(), sessionStore) }
     val businessRepository = remember { LocalBusinessRepository(db.businessDao(), db.businessMemberDao(), sessionStore) }
+    val catalogRepository = remember { LocalCatalogRepository(db.catalogDao()) }
+
     val authViewModel = remember { AuthViewModel(authRepository) }
     val onboardingViewModel = remember { BusinessOnboardingViewModel(businessRepository) }
+    val catalogViewModel = remember { CatalogViewModel(catalogRepository) }
 
     val session by sessionStore.state.collectAsState()
     val authUiState by authViewModel.uiState.collectAsState()
     val onboardingUiState by onboardingViewModel.uiState.collectAsState()
+    val catalogUiState by catalogViewModel.uiState.collectAsState()
 
     val userId = session.activeUserId
     if (userId == null) {
@@ -73,6 +80,10 @@ fun VendieNavHost() {
     val businesses by remember(userId) { businessRepository.observeAccessibleBusinesses(userId) }.collectAsState(initial = emptyList())
     var showCreateBusinessSheet by remember { mutableStateOf(false) }
     val activeBusiness = businesses.firstOrNull { it.id == session.activeBusinessId } ?: businesses.firstOrNull()
+
+    LaunchedEffect(activeBusiness?.id) {
+        catalogViewModel.bindBusiness(activeBusiness?.id)
+    }
 
     if (businesses.isEmpty() || showCreateBusinessSheet) {
         CreateBusinessScreen(
@@ -114,7 +125,18 @@ fun VendieNavHost() {
     ) { innerPadding ->
         NavHost(navController, startDestination = VendieTab.HOME.route, modifier = Modifier.padding(innerPadding)) {
             composable(VendieTab.HOME.route) { HomeScreen() }
-            composable(VendieTab.BUSINESS.route) { BusinessScreen() }
+            composable(VendieTab.BUSINESS.route) {
+                BusinessScreen(
+                    businessName = activeBusiness?.name ?: "Business",
+                    currencyCode = activeBusiness?.currencyCode ?: "KES",
+                    uiState = catalogUiState,
+                    onCreateItem = { name, sku, unit, cost, sell, qty, low, onDone ->
+                        catalogViewModel.createItem(name, sku, unit, cost, sell, qty, low, onDone)
+                    },
+                    onAdjustStock = catalogViewModel::adjustStock,
+                    onDismissMessages = catalogViewModel::clearMessages
+                )
+            }
             composable(VendieTab.ACTIVITY.route) { ActivityScreen() }
             composable(VendieTab.INSIGHTS.route) { InsightsScreen() }
             composable(VendieTab.MORE.route) {

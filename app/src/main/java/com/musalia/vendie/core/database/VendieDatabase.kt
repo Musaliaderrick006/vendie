@@ -7,18 +7,23 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.musalia.vendie.data.local.dao.BusinessDao
 import com.musalia.vendie.data.local.dao.BusinessMemberDao
+import com.musalia.vendie.data.local.dao.CatalogDao
 import com.musalia.vendie.data.local.dao.UserDao
 import com.musalia.vendie.data.local.entity.BusinessEntity
 import com.musalia.vendie.data.local.entity.BusinessMemberEntity
+import com.musalia.vendie.data.local.entity.CatalogItemEntity
+import com.musalia.vendie.data.local.entity.StockMovementEntity
 import com.musalia.vendie.data.local.entity.UserEntity
 
 @Database(
     entities = [
         UserEntity::class,
         BusinessEntity::class,
-        BusinessMemberEntity::class
+        BusinessMemberEntity::class,
+        CatalogItemEntity::class,
+        StockMovementEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -26,6 +31,7 @@ abstract class VendieDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
     abstract fun businessDao(): BusinessDao
     abstract fun businessMemberDao(): BusinessMemberDao
+    abstract fun catalogDao(): CatalogDao
 
     companion object {
         @Volatile
