@@ -253,7 +253,8 @@ fun VendieNavHost() {
                     onRecordSale = ledgerViewModel::recordSale,
                     onRecordExpense = ledgerViewModel::recordExpense,
                     onRecordCreditPayment = ledgerViewModel::recordCreditPayment,
-                    onDismissMessages = ledgerViewModel::clearMessages
+                    onDismissMessages = ledgerViewModel::clearMessages,
+                    onRecordAdjustment = ledgerViewModel::recordAdjustment
                 )
             }
             composable(VendieTab.INSIGHTS.route) {

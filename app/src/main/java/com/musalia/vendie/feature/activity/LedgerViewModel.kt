@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.musalia.vendie.core.common.AppResult
 import com.musalia.vendie.domain.model.CreditAccountRecord
 import com.musalia.vendie.domain.model.LedgerEntryRecord
+import com.musalia.vendie.domain.model.AdjustmentKind
+import com.musalia.vendie.domain.model.LedgerAdjustmentPolicy
+import com.musalia.vendie.domain.model.LedgerEntryType
 import com.musalia.vendie.domain.model.PaymentMethod
 import com.musalia.vendie.domain.repository.LedgerRepository
 import kotlinx.coroutines.Job
@@ -156,5 +159,63 @@ class LedgerViewModel(
         val bd = cleaned.toBigDecimalOrNull() ?: return null
         if (bd < BigDecimal.ZERO) return null
         return bd.movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact()
+    }
+
+    fun recordAdjustment(
+        entry: LedgerEntryRecord,
+        kind: AdjustmentKind,
+        reason: String,
+        correctedAmountMajor: String? = null,
+        onSuccess: () -> Unit = {}
+    ) {
+        val businessId = _uiState.value.businessId ?: return
+        val correctedCents = if (kind == AdjustmentKind.CORRECTION) {
+            parseMajorToCents(correctedAmountMajor.orEmpty())
+                ?: return setError("Enter a valid corrected amount.")
+        } else null
+
+        val specResult = LedgerAdjustmentPolicy.buildAdjustment(
+            originalEntryId = entry.id,
+            originalAmountCents = entry.amountCents,
+            kind = kind,
+            reason = reason,
+            correctedAmountCents = correctedCents
+        )
+        val spec = specResult.getOrElse { return setError(it.message ?: "Invalid adjustment.") }
+        val absCents = kotlin.math.abs(spec.deltaAmountCents)
+        if (absCents == 0L) {
+            _uiState.value = _uiState.value.copy(statusMessage = "No balance delta needed.")
+            onSuccess()
+            return
+        }
+
+        val label = "${LedgerAdjustmentPolicy.adjustmentLabel(kind, entry.id)} — ${spec.reason}"
+        val amountFormatted = java.math.BigDecimal(absCents).movePointLeft(2).toPlainString()
+        val isPositiveDelta = spec.deltaAmountCents > 0L
+
+        val offsetAsSale = when (entry.type) {
+            LedgerEntryType.EXPENSE -> isPositiveDelta
+            else -> !isPositiveDelta
+        }
+
+        if (offsetAsSale) {
+            recordSale(
+                amountMajor = amountFormatted,
+                paymentMethod = entry.paymentMethod,
+                catalogItemId = null,
+                quantityText = "",
+                customerName = null,
+                customerPhone = null,
+                note = label,
+                onSuccess = onSuccess
+            )
+        } else {
+            recordExpense(
+                amountMajor = amountFormatted,
+                paymentMethod = entry.paymentMethod,
+                note = label,
+                onSuccess = onSuccess
+            )
+        }
     }
 }

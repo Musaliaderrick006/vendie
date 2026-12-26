@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import com.musalia.vendie.core.ui.VendiePalette
 import com.musalia.vendie.domain.model.CatalogItemRecord
 import com.musalia.vendie.domain.model.CreditAccountRecord
+import com.musalia.vendie.domain.model.AdjustmentKind
+import com.musalia.vendie.domain.model.LedgerEntryRecord
 import com.musalia.vendie.domain.model.LedgerEntryType
 import com.musalia.vendie.domain.model.PaymentMethod
 import java.util.Locale
@@ -70,10 +72,18 @@ fun ActivityScreen(
         onSuccess: () -> Unit
     ) -> Unit,
     onDismissMessages: () -> Unit,
+    onRecordAdjustment: (
+        entry: LedgerEntryRecord,
+        kind: AdjustmentKind,
+        reason: String,
+        correctedAmountMajor: String?,
+        onSuccess: () -> Unit
+    ) -> Unit = { _, _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var showSaleDialog by remember { mutableStateOf(false) }
     var showExpenseDialog by remember { mutableStateOf(false) }
+    var adjustTarget by remember { mutableStateOf<LedgerEntryRecord?>(null) }
     var repayTarget by remember { mutableStateOf<CreditAccountRecord?>(null) }
     val openCreditTotal = uiState.creditAccounts.sumOf { it.balanceRemainingCents }
 
@@ -113,7 +123,7 @@ fun ActivityScreen(
                     Text("Credit Accounts", style = MaterialTheme.typography.titleMedium)
                     Surface(shape = RoundedCornerShape(999.dp), color = VendiePalette.AmberSoft) {
                         Text(
-                            "${formatMoney(openCreditTotal, currencyCode)} open",
+                            "${formatLedgerMoney(openCreditTotal, currencyCode)} open",
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = VendiePalette.AmberAccent
@@ -132,7 +142,7 @@ fun ActivityScreen(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(acct.customerName, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Balance: ${formatMoney(acct.balanceRemainingCents, currencyCode)} • ${acct.status.name}",
+                                "Balance: ${formatLedgerMoney(acct.balanceRemainingCents, currencyCode)} • ${acct.status.name}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -179,7 +189,7 @@ fun ActivityScreen(
                         )
                     }
                     Text(
-                        "$prefix${formatMoney(entry.amountCents, currencyCode)}",
+                        "$prefix${formatLedgerMoney(entry.amountCents, currencyCode)}",
                         style = MaterialTheme.typography.titleMedium,
                         color = if (isExpense) VendiePalette.Danger else VendiePalette.EmeraldPrimary
                     )
@@ -205,7 +215,17 @@ fun ActivityScreen(
             onRecordCreditPayment(acct.id, amt, method, note) { repayTarget = null }
         }
     }
-}
+
+    adjustTarget?.let { target ->
+        AdjustEntryDialog(
+            entry = target,
+            currencyCode = currencyCode,
+            onDismiss = { adjustTarget = null },
+            onSubmit = { kind, reason, correctedMajor ->
+                onRecordAdjustment(target, kind, reason, correctedMajor) { adjustTarget = null }
+            }
+        )
+    }}
 
 @Composable
 private fun RecordSaleDialog(
@@ -321,7 +341,7 @@ private fun RepayCreditDialog(
         title = { Text("Settle ${account.customerName}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Open balance: ${formatMoney(account.balanceRemainingCents, currencyCode)}")
+                Text("Open balance: ${formatLedgerMoney(account.balanceRemainingCents, currencyCode)}")
                 OutlinedTextField(amount, { amount = it }, label = { Text("Payment ($currencyCode)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(PaymentMethod.CASH, PaymentMethod.MOBILE_MONEY).forEach { pm ->
@@ -354,5 +374,71 @@ private fun StatusBanner(message: String, isError: Boolean, onDismiss: () -> Uni
     }
 }
 
-private fun formatMoney(cents: Long, currencyCode: String): String =
-    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)
+@Composable
+private fun AdjustEntryDialog(
+    entry: LedgerEntryRecord,
+    currencyCode: String,
+    onDismiss: () -> Unit,
+    onSubmit: (AdjustmentKind, String, String?) -> Unit
+) {
+    var kind by remember { mutableStateOf(AdjustmentKind.REVERSAL) }
+    var reason by remember { mutableStateOf("") }
+    var correctedAmount by remember {
+        mutableStateOf(String.format(Locale.US, "%.2f", entry.amountCents / 100.0))
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Reverse or Adjust Entry") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Original: ${formatLedgerMoney(entry.amountCents, currencyCode)} (${entry.type.name})",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = kind == AdjustmentKind.REVERSAL,
+                        onClick = { kind = AdjustmentKind.REVERSAL },
+                        label = { Text("Reversal") }
+                    )
+                    FilterChip(
+                        selected = kind == AdjustmentKind.CORRECTION,
+                        onClick = { kind = AdjustmentKind.CORRECTION },
+                        label = { Text("Correction") }
+                    )
+                }
+                OutlinedTextField(
+                    value = reason,
+                    onValueChange = { reason = it },
+                    label = { Text("Reason *") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                if (kind == AdjustmentKind.CORRECTION) {
+                    OutlinedTextField(
+                        value = correctedAmount,
+                        onValueChange = { correctedAmount = it },
+                        label = { Text("Corrected amount ($currencyCode)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSubmit(
+                    kind,
+                    reason,
+                    if (kind == AdjustmentKind.CORRECTION) correctedAmount else null
+                )
+            }) { Text("Apply") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+private fun formatLedgerMoney(cents: Long, currencyCode: String): String {
+    val major = java.math.BigDecimal(cents).movePointLeft(2).setScale(2, java.math.RoundingMode.HALF_UP)
+    return " "
+}

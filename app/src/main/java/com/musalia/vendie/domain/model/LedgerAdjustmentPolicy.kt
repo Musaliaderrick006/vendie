@@ -10,6 +10,10 @@ data class LedgerAdjustmentSpec(
 )
 
 object LedgerAdjustmentPolicy {
+    fun adjustmentLabel(kind: AdjustmentKind, originalEntryId: String): String = when (kind) {
+        AdjustmentKind.REVERSAL -> "Reversal of "
+        AdjustmentKind.CORRECTION -> "Correction for "
+    }
     fun buildAdjustment(
         originalEntryId: String,
         originalAmountCents: Long,
