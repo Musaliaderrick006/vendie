@@ -32,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,6 +54,8 @@ import com.musalia.vendie.data.repository.LocalTeamRepository
 import com.musalia.vendie.data.repository.LocalWorkItemRepository
 import com.musalia.vendie.domain.model.BusinessAnalytics
 import com.musalia.vendie.domain.model.BusinessPassportRecord
+import com.musalia.vendie.core.export.BackupExportStore
+import kotlinx.coroutines.launch
 import com.musalia.vendie.domain.model.OfflineBackupPackager
 import com.musalia.vendie.feature.activity.ActivityScreen
 import com.musalia.vendie.feature.activity.LedgerViewModel
@@ -149,6 +152,7 @@ fun VendieNavHost() {
         BusinessAnalytics.compute(catalogUiState.items, ledgerUiState.entries, ledgerUiState.creditAccounts)
     }
 
+    val exportScope = rememberCoroutineScope()
     val pendingSyncCount by remember(activeBusiness?.id) {
         val id = activeBusiness?.id
         if (id == null) kotlinx.coroutines.flow.flowOf(0) else db.syncDao().observePendingCount(id)
@@ -311,10 +315,23 @@ fun VendieNavHost() {
                                 supplierCount = directoryUiState.suppliers.size,
                                 pendingSyncCount = pendingSyncCount
                             )
+                            val persisted = BackupExportStore.saveBundle(context, bundle)
                             hubBundle = VendieHubStateCoordinator.recordExportSummary(
                                 hubBundle,
-                                "Prepared ${bundle.suggestedFileName} (${bundle.manifest.ledgerRowCount} rows)"
+                                "Saved ${persisted.csvFile.name} (${persisted.rowCount} rows)"
                             )
+                            activeBusiness?.id?.let { businessId ->
+                                exportScope.launch {
+                                    runCatching {
+                                        BackupExportStore.recordExportAudit(
+                                            syncDao = db.syncDao(),
+                                            businessId = businessId,
+                                            userId = null,
+                                            result = persisted
+                                        )
+                                    }
+                                }
+                            }
                         },
                         onSelectDirectoryTab = directoryViewModel::selectTab,
                         onAddCustomer = directoryViewModel::addCustomer,
