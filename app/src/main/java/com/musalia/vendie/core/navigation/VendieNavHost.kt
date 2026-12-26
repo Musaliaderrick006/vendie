@@ -14,6 +14,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.musalia.vendie.core.ui.VendiePalette
+import com.musalia.vendie.core.ui.VendieOfflineBanner
 import com.musalia.vendie.core.ui.VendieRadius
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -245,6 +246,11 @@ fun VendieNavHost() {
                 )
             }
             composable(VendieTab.ACTIVITY.route) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    VendieOfflineBanner(
+                        pendingSyncCount = pendingSyncCount,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
                 ActivityScreen(
                     businessName = activeBusiness?.name ?: "Business",
                     currencyCode = activeBusiness?.currencyCode ?: "KES",
@@ -256,6 +262,7 @@ fun VendieNavHost() {
                     onDismissMessages = ledgerViewModel::clearMessages,
                     onRecordAdjustment = ledgerViewModel::recordAdjustment
                 )
+                }
             }
             composable(VendieTab.INSIGHTS.route) {
                 InsightsScreen(
