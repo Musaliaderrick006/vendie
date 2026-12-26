@@ -24,9 +24,19 @@
     <string name="go_back">Go Back</string>
     <string name="product_not_found">Product not found.</string>
     <string name="vendie">Vendie</string>
-    <string name="splash_subtitle">Your small hanndy app</string>
+    <string name="splash_subtitle">Your small handy app</string>
     <string name="name">Name</string>
     <string name="pick_image">Pick Image</string>
     <string name="tap_to_pick_image">Tap to pick image</string>
-
+    <string name="nav_home">Home</string>
+    <string name="nav_business">Business</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_insights">Insights</string>
+    <string name="nav_more">More</string>
+    <string name="action_record_sale">Record Sale</string>
+    <string name="action_add_expense">Add Expense</string>
+    <string name="action_add_customer">Add Customer</string>
+    <string name="action_add_supplier">Add Supplier</string>
+    <string name="label_credit_madeni">Credit (Madeni)</string>
+    <string name="label_offline_ready">Works offline</string>
 </resources>
