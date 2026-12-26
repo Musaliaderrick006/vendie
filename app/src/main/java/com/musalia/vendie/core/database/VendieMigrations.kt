@@ -204,4 +204,102 @@ object VendieMigrations {
     }
 
     val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `business_profiles` (
+                    `businessId` TEXT NOT NULL,
+                    `tagline` TEXT,
+                    `locationLabel` TEXT,
+                    `shareLocation` INTEGER NOT NULL,
+                    `shareOperatingHistory` INTEGER NOT NULL,
+                    `sharePerformanceIndicators` INTEGER NOT NULL,
+                    `shareContactDetails` INTEGER NOT NULL,
+                    `updatedAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`businessId`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_business_profiles_businessId` ON `business_profiles` (`businessId`)")
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `transaction_items` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `ledgerEntryId` TEXT NOT NULL,
+                    `catalogItemId` TEXT,
+                    `label` TEXT NOT NULL,
+                    `quantity` REAL NOT NULL,
+                    `unitPriceCents` INTEGER NOT NULL,
+                    `unitCostCents` INTEGER NOT NULL,
+                    `lineTotalCents` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_transaction_items_businessId` ON `transaction_items` (`businessId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_transaction_items_ledgerEntryId` ON `transaction_items` (`ledgerEntryId`)")
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `business_activities` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `actorUserId` TEXT,
+                    `category` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `referenceId` TEXT,
+                    `occurredAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_business_activities_businessId` ON `business_activities` (`businessId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_business_activities_occurredAtEpochMs` ON `business_activities` (`occurredAtEpochMs`)")
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `insights` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `periodKey` TEXT NOT NULL,
+                    `kind` TEXT NOT NULL,
+                    `headline` TEXT NOT NULL,
+                    `summary` TEXT NOT NULL,
+                    `confidenceLabel` TEXT NOT NULL,
+                    `createdAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_insights_businessId` ON `insights` (`businessId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_insights_periodKey` ON `insights` (`periodKey`)")
+
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `opportunities` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `kind` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `providerName` TEXT,
+                    `status` TEXT NOT NULL,
+                    `expiresAtEpochMs` INTEGER,
+                    `createdAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_opportunities_businessId` ON `opportunities` (`businessId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_opportunities_status` ON `opportunities` (`status`)")
+        }
+    }
 }
