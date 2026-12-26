@@ -1,5 +1,8 @@
 package com.musalia.vendie.core.navigation
 
+import com.musalia.vendie.data.local.entity.AuditEventEntity
+import com.musalia.vendie.domain.model.WorkItemStatus
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -315,7 +318,7 @@ fun VendieNavHost() {
                                 supplierCount = directoryUiState.suppliers.size,
                                 pendingSyncCount = pendingSyncCount
                             )
-                            val persisted = BackupExportStore.saveBundle(context, bundle)
+                            val persisted = BackupExportStore.saveBundle(context, bundle, activeBusiness?.name ?: "Vendie")
                             hubBundle = VendieHubStateCoordinator.recordExportSummary(
                                 hubBundle,
                                 "Saved ${persisted.csvFile.name} (${persisted.rowCount} rows)"
@@ -326,7 +329,7 @@ fun VendieNavHost() {
                                         BackupExportStore.recordExportAudit(
                                             syncDao = db.syncDao(),
                                             businessId = businessId,
-                                            userId = null,
+                                            userId = userId,
                                             result = persisted
                                         )
                                     }
@@ -339,7 +342,28 @@ fun VendieNavHost() {
                         onDismissDirectoryMessages = directoryViewModel::dismissMessages,
                         onSelectWorkKind = workItemsViewModel::selectKind,
                         onCreateWorkItem = workItemsViewModel::createWorkItem,
-                        onAdvanceWorkStatus = workItemsViewModel::advanceStatus,
+                        onAdvanceWorkStatus = { itemId, currentStatus ->
+                            workItemsViewModel.advanceStatus(itemId, currentStatus)
+                            if (currentStatus == WorkItemStatus.IN_PROGRESS) {
+                                activeBusiness?.id?.let { bizId ->
+                                    exportScope.launch {
+                                        runCatching {
+                                            db.syncDao().insertAuditEvent(
+                                                AuditEventEntity(
+                                                    id = com.musalia.vendie.core.common.IdGenerator.newId(),
+                                                    businessId = bizId,
+                                                    userId = userId,
+                                                    action = "WORK_ITEM_COMPLETED",
+                                                    recordRef = itemId,
+                                                    details = "Advanced from IN_PROGRESS to COMPLETED",
+                                                    createdAtEpochMs = System.currentTimeMillis()
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        },
                         onDismissWorkMessages = workItemsViewModel::dismissMessages,
                         onSelectCoachPeriod = { period -> hubBundle = VendieHubStateCoordinator.selectPeriod(hubBundle, period) },
                         onTogglePassportLocation = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareLocation = v) },
