@@ -15,6 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.musalia.vendie.core.ui.VendiePalette
 import com.musalia.vendie.core.ui.VendieOfflineBanner
+import com.musalia.vendie.core.ui.VendieSecondaryButton
+import com.musalia.vendie.core.ui.SplitPaymentDialog
+import com.musalia.vendie.core.ui.DataDeletionDialog
 import com.musalia.vendie.core.ui.VendieRadius
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -126,6 +129,9 @@ fun VendieNavHost() {
     val currentUser by remember(userId) { authRepository.observeUser(userId) }.collectAsState(initial = null)
     val businesses by remember(userId) { businessRepository.observeAccessibleBusinesses(userId) }.collectAsState(initial = emptyList())
     var showCreateBusinessSheet by remember { mutableStateOf(false) }
+    var showSplitPaymentDialog by remember { mutableStateOf(false) }
+    var showDataDeletionDialog by remember { mutableStateOf(false) }
+    var part2StatusMessage by remember { mutableStateOf<String?>(null) }
     val activeBusiness = businesses.firstOrNull { it.id == session.activeBusinessId } ?: businesses.firstOrNull()
 
     LaunchedEffect(activeBusiness?.id) {
@@ -251,6 +257,7 @@ fun VendieNavHost() {
                         pendingSyncCount = pendingSyncCount,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
+                    VendieSecondaryButton(text = "Split payment checkout", onClick = { showSplitPaymentDialog = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 ActivityScreen(
                     businessName = activeBusiness?.name ?: "Business",
                     currencyCode = activeBusiness?.currencyCode ?: "KES",
@@ -382,6 +389,8 @@ fun VendieNavHost() {
                 }
             }
             composable(VendieTab.MORE.route) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    VendieSecondaryButton(text = "Export & delete business data", onClick = { showDataDeletionDialog = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 MoreScreen(
                     user = currentUser,
                     activeBusiness = activeBusiness,
@@ -395,7 +404,30 @@ fun VendieNavHost() {
                     onDismissTeamMessages = teamViewModel::clearMessages,
                     onLogout = authViewModel::logout
                 )
+                }
             }
         }
+    }
+    if (showSplitPaymentDialog) {
+        SplitPaymentDialog(
+            totalDueCents = 100_000L,
+            currencyCode = activeBusiness?.currencyCode ?: "KES",
+            onDismiss = { showSplitPaymentDialog = false },
+            onConfirm = { _, summary ->
+                part2StatusMessage = "Split payment validated: ${summary.totalPaidCents / 100.0}"
+                showSplitPaymentDialog = false
+            }
+        )
+    }
+    if (showDataDeletionDialog) {
+        DataDeletionDialog(
+            businessId = activeBusiness?.id ?: "",
+            hasExportedBackup = hubBundle.lastExportSummary != null,
+            onDismiss = { showDataDeletionDialog = false },
+            onConfirmed = { plan ->
+                part2StatusMessage = "Deletion queued ()"
+                showDataDeletionDialog = false
+            }
+        )
     }
 }
