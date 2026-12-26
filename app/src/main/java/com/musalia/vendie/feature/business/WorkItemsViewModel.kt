@@ -3,6 +3,7 @@ package com.musalia.vendie.feature.business
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.musalia.vendie.core.common.AppResult
+import com.musalia.vendie.domain.model.WorkItemCompletionPolicy
 import com.musalia.vendie.domain.model.WorkItemKind
 import com.musalia.vendie.domain.model.WorkItemStatus
 import com.musalia.vendie.domain.model.WorkItemTransitions
@@ -71,9 +72,20 @@ class WorkItemsViewModel(
     fun advanceStatus(workItemId: String, currentStatus: WorkItemStatus) {
         val bizId = activeBusinessId ?: return
         val next = WorkItemTransitions.nextStatus(currentStatus) ?: return
+        val title = _uiState.value.items.firstOrNull { it.id == workItemId }?.title ?: workItemId
         viewModelScope.launch {
-            workItemRepository.updateStatus(bizId, workItemId, next)
-            _uiState.update { it.copy(statusMessage = "Updated to ${next.name}.") }
+            _uiState.update { it.copy(errorMessage = null, statusMessage = null) }
+            runCatching {
+                workItemRepository.updateStatus(bizId, workItemId, next)
+            }.onSuccess {
+                _uiState.update {
+                    it.copy(statusMessage = WorkItemCompletionPolicy.completionMessage(title, next))
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(errorMessage = err.message ?: "Could not update work item status.")
+                }
+            }
         }
     }
 
