@@ -11,6 +11,8 @@ import com.musalia.vendie.domain.model.CreditAccountRecord
 import com.musalia.vendie.domain.model.CreditStatus
 import com.musalia.vendie.domain.model.LedgerEntryRecord
 import com.musalia.vendie.domain.model.LedgerEntryType
+import com.musalia.vendie.domain.model.MoneyText
+import com.musalia.vendie.domain.model.PaymentLeg
 import com.musalia.vendie.domain.model.PaymentMethod
 import com.musalia.vendie.domain.model.StockMovementType
 import com.musalia.vendie.domain.repository.LedgerRepository
@@ -107,6 +109,94 @@ class LocalLedgerRepository(
         return AppResult.Success(entry.toDomain())
     }
 
+    override suspend fun recordSplitSale(
+        businessId: String,
+        totalCents: Long,
+        legs: List<PaymentLeg>,
+        catalogItemId: String?,
+        quantity: Double?,
+        customerName: String?,
+        customerPhone: String?,
+        note: String?
+    ): AppResult<Unit> {
+        if (legs.isEmpty() || legs.sumOf { it.amountCents } != totalCents) {
+            return AppResult.Error("Payments do not add up to the sale total.")
+        }
+        val cleanCustomer = customerName?.trim()?.ifBlank { null }
+        val unpaid = legs.filter { it.method == PaymentMethod.CREDIT }.sumOf { it.amountCents }
+        if (unpaid > 0L && cleanCustomer == null) {
+            return AppResult.Error("Enter the customer name for the unpaid balance.")
+        }
+
+        val now = System.currentTimeMillis()
+        var stockSpec: LedgerDao.StockUpdateSpec? = null
+        var soldQuantity: Double? = null
+
+        if (catalogItemId != null) {
+            val qty = quantity ?: return AppResult.Error("Enter a valid quantity.")
+            if (!(qty > 0.0)) return AppResult.Error("Quantity must be positive.")
+            val item = catalogDao.findItem(businessId, catalogItemId)
+                ?: return AppResult.Error("Selected item not found in active business.")
+            val newQty = item.quantityOnHand - qty
+            if (newQty < 0.0) {
+                return AppResult.Error("Insufficient stock for ${item.name} (${item.quantityOnHand} ${item.unitLabel} left).")
+            }
+            soldQuantity = qty
+            stockSpec = LedgerDao.StockUpdateSpec(
+                dao = catalogDao,
+                businessId = businessId,
+                itemId = item.id,
+                newQuantity = newQty,
+                updatedAtEpochMs = now,
+                movement = StockMovementEntity(
+                    id = IdGenerator.newId(),
+                    businessId = businessId,
+                    itemId = item.id,
+                    type = StockMovementType.SALE_DEDUCTION,
+                    quantityDelta = -qty,
+                    unitCostCents = item.costPriceCents,
+                    note = "Sale ledger deduction",
+                    createdAtEpochMs = now
+                )
+            )
+        }
+
+        val entries = legs.mapIndexed { index, leg ->
+            LedgerEntryEntity(
+                id = IdGenerator.newId(),
+                businessId = businessId,
+                type = LedgerEntryType.SALE,
+                paymentMethod = leg.method,
+                amountCents = leg.amountCents,
+                catalogItemId = catalogItemId,
+                quantity = if (index == 0) soldQuantity else null,
+                customerName = cleanCustomer,
+                note = listOfNotNull(
+                    note?.trim()?.ifBlank { null },
+                    leg.reference?.let { "Ref $it" },
+                    if (legs.size > 1) "Part of ${MoneyText.plain(totalCents)} sale" else null
+                ).joinToString(" • ").ifBlank { null },
+                createdAtEpochMs = now
+            )
+        }
+
+        val creditAccount = if (unpaid > 0L && cleanCustomer != null) {
+            CreditAccountEntity(
+                id = IdGenerator.newId(),
+                businessId = businessId,
+                customerName = cleanCustomer,
+                phone = customerPhone?.trim()?.ifBlank { null },
+                totalOwedCents = unpaid,
+                balanceRemainingCents = unpaid,
+                status = CreditStatus.OPEN,
+                updatedAtEpochMs = now
+            )
+        } else null
+
+        ledgerDao.recordSplitSaleTransaction(entries, stockSpec, creditAccount)
+        return AppResult.Success(Unit)
+    }
+
     override suspend fun recordExpense(
         businessId: String,
         amountCents: Long,
@@ -142,7 +232,10 @@ class LocalLedgerRepository(
             return AppResult.Error("This credit account is already settled.")
         }
 
-        val applied = minOf(amountCents, account.balanceRemainingCents)
+        if (amountCents > account.balanceRemainingCents) {
+            return AppResult.Error("Payment is more than the balance owed.")
+        }
+        val applied = amountCents
         val remaining = account.balanceRemainingCents - applied
         val now = System.currentTimeMillis()
         val updated = account.copy(
@@ -187,4 +280,4 @@ class LocalLedgerRepository(
         status = status,
         updatedAtEpochMs = updatedAtEpochMs
     )
-}
+}

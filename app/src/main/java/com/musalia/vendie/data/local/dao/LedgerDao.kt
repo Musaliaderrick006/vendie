@@ -88,6 +88,16 @@ interface LedgerDao {
     }
 
     @Transaction
+    suspend fun recordSplitSaleTransaction(
+        entries: List<LedgerEntryEntity>,
+        stockUpdate: StockUpdateSpec?,
+        creditAccountUpsert: CreditAccountEntity?
+    ) {
+        recordSaleTransaction(entries.first(), stockUpdate, creditAccountUpsert)
+        entries.drop(1).forEach { insertEntry(it) }
+    }
+
+    @Transaction
     suspend fun recordCreditPaymentTransaction(
         entry: LedgerEntryEntity,
         updatedAccount: CreditAccountEntity
@@ -104,4 +114,4 @@ interface LedgerDao {
         val updatedAtEpochMs: Long,
         val movement: StockMovementEntity
     )
-}
+}

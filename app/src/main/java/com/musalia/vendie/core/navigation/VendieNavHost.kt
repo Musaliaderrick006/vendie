@@ -262,7 +262,7 @@ fun VendieNavHost() {
                     currencyCode = activeBusiness?.currencyCode ?: "KES",
                     catalogItems = catalogUiState.items,
                     uiState = ledgerUiState,
-                    onRecordSale = ledgerViewModel::recordSale,
+                    onRecordSale = ledgerViewModel::recordCheckout,
                     onRecordExpense = ledgerViewModel::recordExpense,
                     onRecordCreditPayment = ledgerViewModel::recordCreditPayment,
                     onDismissMessages = ledgerViewModel::clearMessages,

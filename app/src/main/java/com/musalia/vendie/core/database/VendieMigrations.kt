@@ -203,7 +203,31 @@ object VendieMigrations {
         }
     }
 
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `work_items` (
+                    `id` TEXT NOT NULL,
+                    `businessId` TEXT NOT NULL,
+                    `kind` TEXT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `customerName` TEXT,
+                    `status` TEXT NOT NULL,
+                    `estimatedAmountCents` INTEGER,
+                    `scheduledAtEpochMs` INTEGER,
+                    `createdAtEpochMs` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`businessId`) REFERENCES `businesses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_work_items_businessId` ON `work_items` (`businessId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_work_items_businessId_status` ON `work_items` (`businessId`, `status`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_work_items_businessId_createdAtEpochMs` ON `work_items` (`businessId`, `createdAtEpochMs`)")
+        }
+    }
+
 
     val MIGRATION_7_8 = object : Migration(7, 8) {
         override fun migrate(db: SupportSQLiteDatabase) {
@@ -302,4 +326,7 @@ object VendieMigrations {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_opportunities_status` ON `opportunities` (`status`)")
         }
     }
+
+    // Must stay below every migration above: Kotlin initialises properties in order.
+    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 }

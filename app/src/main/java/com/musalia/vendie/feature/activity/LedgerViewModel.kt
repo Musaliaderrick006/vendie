@@ -9,6 +9,8 @@ import com.musalia.vendie.domain.model.AdjustmentKind
 import com.musalia.vendie.domain.model.LedgerAdjustmentPolicy
 import com.musalia.vendie.domain.model.LedgerEntryType
 import com.musalia.vendie.domain.model.PaymentMethod
+import com.musalia.vendie.domain.model.SaleCheckout
+import com.musalia.vendie.domain.model.SaleForm
 import com.musalia.vendie.domain.repository.LedgerRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,7 +51,7 @@ class LedgerViewModel(
 
         _uiState.value = LedgerUiState(businessId = businessId)
         entriesJob = viewModelScope.launch {
-            ledgerRepository.observeEntries(businessId).collect { entries ->
+            ledgerRepository.observeEntries(businessId, Int.MAX_VALUE).collect { entries ->
                 _uiState.value = _uiState.value.copy(entries = entries)
             }
         }
@@ -95,6 +97,41 @@ class LedgerViewModel(
                     onSuccess()
                 }
                 is AppResult.Error -> _uiState.value = _uiState.value.copy(isSaving = false, errorMessage = res.message)
+            }
+        }
+    }
+
+    fun recordCheckout(form: SaleForm, onSuccess: () -> Unit = {}) {
+        val businessId = _uiState.value.businessId ?: return
+        if (_uiState.value.isSaving) return
+        val total = parseMajorToCents(form.total) ?: return setError("Enter a valid sale amount.")
+        fun paid(text: String): Long? = if (text.isBlank()) 0L else parseMajorToCents(text)
+        val cash = paid(form.cash) ?: return setError("Enter a valid cash amount.")
+        val mpesa = paid(form.mpesa) ?: return setError("Enter a valid M-Pesa amount.")
+        val bank = paid(form.bank) ?: return setError("Enter a valid bank amount.")
+        val legs = SaleCheckout.legs(total, cash, mpesa, bank)
+            .getOrElse { return setError(it.message ?: "Invalid payment.") }
+            .map { leg ->
+                if (leg.method == PaymentMethod.MOBILE_MONEY) {
+                    leg.copy(reference = form.mpesaReference.trim().ifBlank { null })
+                } else leg
+            }
+        val qty = if (form.catalogItemId != null) {
+            form.quantity.trim().toDoubleOrNull() ?: return setError("Enter a valid quantity.")
+        } else null
+
+        _uiState.value = _uiState.value.copy(isSaving = true, errorMessage = null, statusMessage = null)
+        viewModelScope.launch {
+            val result = ledgerRepository.recordSplitSale(
+                businessId, total, legs, form.catalogItemId, qty,
+                form.customerName, form.customerPhone, form.note
+            )
+            when (result) {
+                is AppResult.Success -> {
+                    _uiState.value = _uiState.value.copy(isSaving = false, statusMessage = "Recorded sale")
+                    onSuccess()
+                }
+                is AppResult.Error -> _uiState.value = _uiState.value.copy(isSaving = false, errorMessage = result.message)
             }
         }
     }
@@ -218,4 +255,4 @@ class LedgerViewModel(
             )
         }
     }
-}
+}

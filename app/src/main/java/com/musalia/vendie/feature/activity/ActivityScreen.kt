@@ -1,6 +1,11 @@
 package com.musalia.vendie.feature.activity
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +44,8 @@ import com.musalia.vendie.domain.model.CreditAccountRecord
 import com.musalia.vendie.domain.model.AdjustmentKind
 import com.musalia.vendie.domain.model.LedgerEntryRecord
 import com.musalia.vendie.domain.model.LedgerEntryType
+import com.musalia.vendie.domain.model.MoneyText
+import com.musalia.vendie.domain.model.SaleForm
 import com.musalia.vendie.domain.model.PaymentMethod
 import java.util.Locale
 
@@ -48,16 +55,7 @@ fun ActivityScreen(
     currencyCode: String,
     catalogItems: List<CatalogItemRecord>,
     uiState: LedgerUiState,
-    onRecordSale: (
-        amountMajor: String,
-        paymentMethod: PaymentMethod,
-        catalogItemId: String?,
-        quantityText: String,
-        customerName: String?,
-        customerPhone: String?,
-        note: String?,
-        onSuccess: () -> Unit
-    ) -> Unit,
+    onRecordSale: (form: SaleForm, onSuccess: () -> Unit) -> Unit,
     onRecordExpense: (
         amountMajor: String,
         paymentMethod: PaymentMethod,
@@ -199,19 +197,23 @@ fun ActivityScreen(
     }
 
     if (showSaleDialog) {
-        RecordSaleDialog(currencyCode, catalogItems, uiState.isSaving, { showSaleDialog = false }) { amt, method, itemId, qty, cust, phone, note ->
-            onRecordSale(amt, method, itemId, qty, cust, phone, note) { showSaleDialog = false }
-        }
+        RecordSaleDialog(
+            currencyCode = currencyCode,
+            catalogItems = catalogItems.filter { it.isActive },
+            isSaving = uiState.isSaving,
+            errorMessage = uiState.errorMessage,
+            onDismiss = { showSaleDialog = false; onDismissMessages() }
+        ) { form -> onRecordSale(form) { showSaleDialog = false } }
     }
 
     if (showExpenseDialog) {
-        RecordExpenseDialog(currencyCode, uiState.isSaving, { showExpenseDialog = false }) { amt, method, note ->
+        RecordExpenseDialog(currencyCode, uiState.isSaving, uiState.errorMessage, { showExpenseDialog = false; onDismissMessages() }) { amt, method, note ->
             onRecordExpense(amt, method, note) { showExpenseDialog = false }
         }
     }
 
     repayTarget?.let { acct ->
-        RepayCreditDialog(acct, currencyCode, uiState.isSaving, { repayTarget = null }) { amt, method, note ->
+        RepayCreditDialog(acct, currencyCode, uiState.isSaving, uiState.errorMessage, { repayTarget = null; onDismissMessages() }) { amt, method, note ->
             onRecordCreditPayment(acct.id, amt, method, note) { repayTarget = null }
         }
     }
@@ -232,60 +234,99 @@ private fun RecordSaleDialog(
     currencyCode: String,
     catalogItems: List<CatalogItemRecord>,
     isSaving: Boolean,
+    errorMessage: String?,
     onDismiss: () -> Unit,
-    onSubmit: (String, PaymentMethod, String?, String, String?, String?, String?) -> Unit
+    onSubmit: (SaleForm) -> Unit
 ) {
-    var amount by remember { mutableStateOf("") }
-    var method by remember { mutableStateOf(PaymentMethod.CASH) }
-    var selectedItemId by remember { mutableStateOf<String?>(null) }
+    var total by remember { mutableStateOf("") }
+    var cash by remember { mutableStateOf("") }
+    var mpesa by remember { mutableStateOf("") }
+    var bank by remember { mutableStateOf("") }
+    var reference by remember { mutableStateOf("") }
+    var selectedItem by remember { mutableStateOf<CatalogItemRecord?>(null) }
     var quantity by remember { mutableStateOf("1") }
     var customer by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
 
+    fun priceFor(item: CatalogItemRecord?, qtyText: String) {
+        val qty = qtyText.trim().toDoubleOrNull()
+        if (item != null && qty != null && qty > 0.0) {
+            total = MoneyText.plain(Math.round(item.sellingPriceCents * qty))
+        }
+    }
+
+    val totalCents = MoneyText.parseCents(total) ?: 0L
+    val paidCents = listOf(cash, mpesa, bank).sumOf { MoneyText.parseCents(it) ?: 0L }
+    val unpaidCents = (totalCents - paidCents).coerceAtLeast(0L)
+    val changeCents = (paidCents - totalCents).coerceAtLeast(0L)
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Record Sale") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(amount, { amount = it }, label = { Text("Amount ($currencyCode)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(PaymentMethod.CASH, PaymentMethod.MOBILE_MONEY, PaymentMethod.CREDIT).forEach { pm ->
-                        FilterChip(
-                            selected = method == pm,
-                            onClick = { method = pm },
-                            label = { Text(if (pm == PaymentMethod.MOBILE_MONEY) "M-Money" else pm.name) }
-                        )
-                    }
-                }
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 if (catalogItems.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = selectedItemId == null, onClick = { selectedItemId = null }, label = { Text("No Stock") })
-                        catalogItems.take(2).forEach { item ->
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilterChip(selected = selectedItem == null, onClick = { selectedItem = null }, label = { Text("No Stock") })
+                        catalogItems.forEach { item ->
                             FilterChip(
-                                selected = selectedItemId == item.id,
-                                onClick = {
-                                    selectedItemId = item.id
-                                    if (amount.isBlank()) amount = String.format(Locale.US, "%.2f", item.sellingPriceCents / 100.0)
-                                },
+                                selected = selectedItem?.id == item.id,
+                                onClick = { selectedItem = item; priceFor(item, quantity) },
                                 label = { Text(item.name) }
                             )
                         }
                     }
-                    if (selectedItemId != null) {
-                        OutlinedTextField(quantity, { quantity = it }, label = { Text("Qty to deduct") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                    if (selectedItem != null) {
+                        SaleField(quantity, { quantity = it; priceFor(selectedItem, it) }, "Quantity", KeyboardType.Decimal)
                     }
                 }
-                if (method == PaymentMethod.CREDIT) {
-                    OutlinedTextField(customer, { customer = it }, label = { Text("Customer Name *") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                    OutlinedTextField(phone, { phone = it }, label = { Text("Phone (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                SaleField(total, { total = it }, "Sale total ($currencyCode)", KeyboardType.Decimal)
+                Text("Amount paid now", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(onClick = { cash = total; mpesa = ""; bank = "" }) { Text("All cash") }
+                    OutlinedButton(onClick = { mpesa = total; cash = ""; bank = "" }) { Text("All M-Pesa") }
                 }
-                OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                SaleField(cash, { cash = it }, "Cash", KeyboardType.Decimal)
+                SaleField(mpesa, { mpesa = it }, "M-Pesa (recorded manually)", KeyboardType.Decimal)
+                if (mpesa.isNotBlank()) {
+                    SaleField(reference, { reference = it }, "M-Pesa reference (optional)", KeyboardType.Text)
+                }
+                SaleField(bank, { bank = it }, "Bank", KeyboardType.Decimal)
+                if (unpaidCents > 0L) {
+                    Text("Unpaid (Madeni): ${MoneyText.format(unpaidCents, currencyCode)}", color = VendiePalette.AmberAccent)
+                    SaleField(customer, { customer = it }, "Customer name *", KeyboardType.Text)
+                    SaleField(phone, { phone = it }, "Phone (optional)", KeyboardType.Phone)
+                }
+                if (changeCents > 0L) {
+                    Text("Change to give: ${MoneyText.format(changeCents, currencyCode)}")
+                }
+                SaleField(note, { note = it }, "Note (optional)", KeyboardType.Text)
+                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
             }
         },
         confirmButton = {
-            TextButton(enabled = !isSaving, onClick = {
-                onSubmit(amount, method, selectedItemId, quantity, customer.ifBlank { null }, phone.ifBlank { null }, note.ifBlank { null })
+            TextButton(enabled = !isSaving && totalCents > 0L, onClick = {
+                onSubmit(
+                    SaleForm(
+                        total = total,
+                        cash = cash,
+                        mpesa = mpesa,
+                        bank = bank,
+                        mpesaReference = reference,
+                        catalogItemId = selectedItem?.id,
+                        quantity = quantity,
+                        customerName = if (unpaidCents > 0L) customer else "",
+                        customerPhone = if (unpaidCents > 0L) phone else "",
+                        note = note
+                    )
+                )
             }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
@@ -293,9 +334,23 @@ private fun RecordSaleDialog(
 }
 
 @Composable
+private fun SaleField(value: String, onChange: (String) -> Unit, label: String, keyboard: KeyboardType) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
 private fun RecordExpenseDialog(
     currencyCode: String,
     isSaving: Boolean,
+    errorMessage: String?,
     onDismiss: () -> Unit,
     onSubmit: (String, PaymentMethod, String?) -> Unit
 ) {
@@ -313,11 +368,20 @@ private fun RecordExpenseDialog(
                         FilterChip(
                             selected = method == pm,
                             onClick = { method = pm },
-                            label = { Text(if (pm == PaymentMethod.MOBILE_MONEY) "M-Money" else "Bank/Cash") }
+                            label = {
+                                Text(
+                                    when (pm) {
+                                        PaymentMethod.MOBILE_MONEY -> "M-Pesa"
+                                        PaymentMethod.BANK_TRANSFER -> "Bank"
+                                        else -> "Cash"
+                                    }
+                                )
+                            }
                         )
                     }
                 }
                 OutlinedTextField(note, { note = it }, label = { Text("Note (e.g., rent, packaging)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
             }
         },
         confirmButton = { TextButton(enabled = !isSaving, onClick = { onSubmit(amount, method, note.ifBlank { null }) }) { Text("Save") } },
@@ -330,6 +394,7 @@ private fun RepayCreditDialog(
     account: CreditAccountRecord,
     currencyCode: String,
     isSaving: Boolean,
+    errorMessage: String?,
     onDismiss: () -> Unit,
     onSubmit: (String, PaymentMethod, String?) -> Unit
 ) {
@@ -353,6 +418,7 @@ private fun RepayCreditDialog(
                     }
                 }
                 OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
             }
         },
         confirmButton = { TextButton(enabled = !isSaving, onClick = { onSubmit(amount, method, note.ifBlank { null }) }) { Text("Apply") } },
@@ -438,7 +504,5 @@ private fun AdjustEntryDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
-private fun formatLedgerMoney(cents: Long, currencyCode: String): String {
-    val major = java.math.BigDecimal(cents).movePointLeft(2).setScale(2, java.math.RoundingMode.HALF_UP)
-    return " "
-}
+private fun formatLedgerMoney(cents: Long, currencyCode: String): String =
+    MoneyText.format(cents, currencyCode)
