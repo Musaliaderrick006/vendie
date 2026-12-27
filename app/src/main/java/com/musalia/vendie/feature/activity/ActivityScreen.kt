@@ -41,9 +41,9 @@ import androidx.compose.ui.unit.dp
 import com.musalia.vendie.core.ui.VendiePalette
 import com.musalia.vendie.domain.model.CatalogItemRecord
 import com.musalia.vendie.domain.model.CreditAccountRecord
-import com.musalia.vendie.domain.model.AdjustmentKind
 import com.musalia.vendie.domain.model.LedgerEntryRecord
 import com.musalia.vendie.domain.model.LedgerEntryType
+import com.musalia.vendie.domain.model.LedgerReversal
 import com.musalia.vendie.domain.model.MoneyText
 import com.musalia.vendie.domain.model.SaleForm
 import com.musalia.vendie.domain.model.PaymentMethod
@@ -70,13 +70,7 @@ fun ActivityScreen(
         onSuccess: () -> Unit
     ) -> Unit,
     onDismissMessages: () -> Unit,
-    onRecordAdjustment: (
-        entry: LedgerEntryRecord,
-        kind: AdjustmentKind,
-        reason: String,
-        correctedAmountMajor: String?,
-        onSuccess: () -> Unit
-    ) -> Unit = { _, _, _, _, _ -> },
+    onCancelEntry: (entryId: String, reason: String, onSuccess: () -> Unit) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showSaleDialog by remember { mutableStateOf(false) }
@@ -168,7 +162,11 @@ fun ActivityScreen(
 
         items(uiState.entries, key = { it.id }) { entry ->
             val isExpense = entry.type == LedgerEntryType.EXPENSE
-            val prefix = if (isExpense) "-" else "+"
+            val prefix = when {
+                entry.amountCents < 0L -> ""
+                isExpense -> "-"
+                else -> "+"
+            }
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -181,7 +179,7 @@ fun ActivityScreen(
                         Text(
                             entry.paymentMethod.name.replace('_', ' ') +
                                 (entry.customerName?.let { " • $it" } ?: "") +
-                                (entry.note?.let { " • $it" } ?: ""),
+                                (LedgerReversal.displayNote(entry.note)?.let { " • $it" } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -189,8 +187,14 @@ fun ActivityScreen(
                     Text(
                         "$prefix${formatLedgerMoney(entry.amountCents, currencyCode)}",
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (isExpense) VendiePalette.Danger else VendiePalette.EmeraldPrimary
+                        color = if (isExpense || entry.amountCents < 0L) VendiePalette.Danger else VendiePalette.EmeraldPrimary
                     )
+                }
+                if (LedgerReversal.canCancel(uiState.entries, entry)) {
+                    TextButton(
+                        onClick = { onDismissMessages(); adjustTarget = entry },
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    ) { Text("Cancel") }
                 }
             }
         }
@@ -219,15 +223,18 @@ fun ActivityScreen(
     }
 
     adjustTarget?.let { target ->
-        AdjustEntryDialog(
-            entry = target,
-            currencyCode = currencyCode,
-            onDismiss = { adjustTarget = null },
-            onSubmit = { kind, reason, correctedMajor ->
-                onRecordAdjustment(target, kind, reason, correctedMajor) { adjustTarget = null }
-            }
-        )
-    }}
+        CancelEntryDialog(
+            amountText = formatLedgerMoney(
+                LedgerReversal.group(uiState.entries, target).sumOf { it.amountCents },
+                currencyCode
+            ),
+            isSale = target.type == LedgerEntryType.SALE,
+            isSaving = uiState.isSaving,
+            errorMessage = uiState.errorMessage,
+            onDismiss = { adjustTarget = null; onDismissMessages() }
+        ) { reason -> onCancelEntry(target.id, reason) { adjustTarget = null } }
+    }
+}
 
 @Composable
 private fun RecordSaleDialog(
@@ -441,68 +448,31 @@ private fun StatusBanner(message: String, isError: Boolean, onDismiss: () -> Uni
 }
 
 @Composable
-private fun AdjustEntryDialog(
-    entry: LedgerEntryRecord,
-    currencyCode: String,
+private fun CancelEntryDialog(
+    amountText: String,
+    isSale: Boolean,
+    isSaving: Boolean,
+    errorMessage: String?,
     onDismiss: () -> Unit,
-    onSubmit: (AdjustmentKind, String, String?) -> Unit
+    onSubmit: (String) -> Unit
 ) {
-    var kind by remember { mutableStateOf(AdjustmentKind.REVERSAL) }
     var reason by remember { mutableStateOf("") }
-    var correctedAmount by remember {
-        mutableStateOf(String.format(Locale.US, "%.2f", entry.amountCents / 100.0))
-    }
-
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Reverse or Adjust Entry") },
+        title = { Text(if (isSale) "Cancel this sale?" else "Cancel this expense?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Original: ${formatLedgerMoney(entry.amountCents, currencyCode)} (${entry.type.name})",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = kind == AdjustmentKind.REVERSAL,
-                        onClick = { kind = AdjustmentKind.REVERSAL },
-                        label = { Text("Reversal") }
-                    )
-                    FilterChip(
-                        selected = kind == AdjustmentKind.CORRECTION,
-                        onClick = { kind = AdjustmentKind.CORRECTION },
-                        label = { Text("Correction") }
-                    )
-                }
-                OutlinedTextField(
-                    value = reason,
-                    onValueChange = { reason = it },
-                    label = { Text("Reason *") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
-                )
-                if (kind == AdjustmentKind.CORRECTION) {
-                    OutlinedTextField(
-                        value = correctedAmount,
-                        onValueChange = { correctedAmount = it },
-                        label = { Text("Corrected amount ($currencyCode)") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                }
+                Text("$amountText will be reversed. The original stays in your history.")
+                SaleField(reason, { reason = it }, "Reason *", KeyboardType.Text)
+                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                onSubmit(
-                    kind,
-                    reason,
-                    if (kind == AdjustmentKind.CORRECTION) correctedAmount else null
-                )
-            }) { Text("Apply") }
+            TextButton(enabled = !isSaving && reason.isNotBlank(), onClick = { onSubmit(reason) }) { Text("Cancel it") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep it") } }
     )
 }
+
 private fun formatLedgerMoney(cents: Long, currencyCode: String): String =
     MoneyText.format(cents, currencyCode)

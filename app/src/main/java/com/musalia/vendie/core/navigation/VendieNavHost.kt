@@ -266,7 +266,7 @@ fun VendieNavHost() {
                     onRecordExpense = ledgerViewModel::recordExpense,
                     onRecordCreditPayment = ledgerViewModel::recordCreditPayment,
                     onDismissMessages = ledgerViewModel::clearMessages,
-                    onRecordAdjustment = ledgerViewModel::recordAdjustment
+                    onCancelEntry = ledgerViewModel::reverseEntry
                 )
                 }
             }

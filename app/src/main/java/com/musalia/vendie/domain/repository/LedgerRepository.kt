@@ -30,6 +30,7 @@ interface LedgerRepository {
         customerPhone: String?,
         note: String?
     ): AppResult<Unit>
+    suspend fun reverseEntry(businessId: String, entryId: String, reason: String): AppResult<Unit>
     suspend fun recordExpense(
         businessId: String,
         amountCents: Long,

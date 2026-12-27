@@ -11,6 +11,7 @@ import com.musalia.vendie.domain.model.CreditAccountRecord
 import com.musalia.vendie.domain.model.CreditStatus
 import com.musalia.vendie.domain.model.LedgerEntryRecord
 import com.musalia.vendie.domain.model.LedgerEntryType
+import com.musalia.vendie.domain.model.LedgerReversal
 import com.musalia.vendie.domain.model.MoneyText
 import com.musalia.vendie.domain.model.PaymentLeg
 import com.musalia.vendie.domain.model.PaymentMethod
@@ -195,6 +196,81 @@ class LocalLedgerRepository(
 
         ledgerDao.recordSplitSaleTransaction(entries, stockSpec, creditAccount)
         return AppResult.Success(Unit)
+    }
+
+    override suspend fun reverseEntry(businessId: String, entryId: String, reason: String): AppResult<Unit> {
+        val cleanReason = reason.trim()
+        if (cleanReason.isEmpty()) return AppResult.Error("Enter a reason.")
+        val target = ledgerDao.findEntry(businessId, entryId) ?: return AppResult.Error("Record not found.")
+        if (target.amountCents <= 0L || target.type == LedgerEntryType.CREDIT_PAYMENT) {
+            return AppResult.Error("This record cannot be cancelled.")
+        }
+        val group = ledgerDao.entriesCreatedAt(businessId, target.createdAtEpochMs)
+            .filter { it.type == target.type && it.amountCents > 0L }
+        val prefix = LedgerReversal.notePrefix(group.first().id)
+        val now = System.currentTimeMillis()
+
+        var account: CreditAccountEntity? = null
+        val debt = group.filter { it.type == LedgerEntryType.SALE && it.paymentMethod == PaymentMethod.CREDIT }
+        if (debt.isNotEmpty()) {
+            val amount = debt.sumOf { it.amountCents }
+            val name = debt.first().customerName ?: return AppResult.Error("Customer not found.")
+            val found = ledgerDao.findCreditAccountByName(businessId, name)
+                ?: return AppResult.Error("Customer debt account not found.")
+            if (found.balanceRemainingCents < amount) {
+                return AppResult.Error("$name has already paid part of this debt, so it cannot be cancelled yet.")
+            }
+            val remaining = found.balanceRemainingCents - amount
+            val total = found.totalOwedCents - amount
+            account = found.copy(
+                totalOwedCents = total,
+                balanceRemainingCents = remaining,
+                status = when {
+                    remaining == 0L -> CreditStatus.SETTLED
+                    remaining < total -> CreditStatus.PARTIAL
+                    else -> CreditStatus.OPEN
+                },
+                updatedAtEpochMs = now
+            )
+        }
+
+        var stockSpec: LedgerDao.StockUpdateSpec? = null
+        val sold = group.firstOrNull { it.catalogItemId != null && it.quantity != null }
+        if (sold != null) {
+            val item = catalogDao.findItem(businessId, sold.catalogItemId!!)
+            val qty = sold.quantity!!
+            if (item != null) {
+                stockSpec = LedgerDao.StockUpdateSpec(
+                    dao = catalogDao,
+                    businessId = businessId,
+                    itemId = item.id,
+                    newQuantity = item.quantityOnHand + qty,
+                    updatedAtEpochMs = now,
+                    movement = StockMovementEntity(
+                        id = IdGenerator.newId(),
+                        businessId = businessId,
+                        itemId = item.id,
+                        type = StockMovementType.ADJUSTMENT,
+                        quantityDelta = qty,
+                        unitCostCents = item.costPriceCents,
+                        note = "Sale cancelled",
+                        createdAtEpochMs = now
+                    )
+                )
+            }
+        }
+
+        val reversals = group.map {
+            it.copy(
+                id = IdGenerator.newId(),
+                amountCents = -it.amountCents,
+                quantity = it.quantity?.let { q -> -q },
+                note = "$prefix • $cleanReason",
+                createdAtEpochMs = now
+            )
+        }
+        val saved = ledgerDao.recordReversalTransaction(businessId, prefix, reversals, stockSpec, account)
+        return if (saved) AppResult.Success(Unit) else AppResult.Error("This was already cancelled.")
     }
 
     override suspend fun recordExpense(
