@@ -100,6 +100,42 @@ class LocalCatalogRepository(
         return AppResult.Success(Unit)
     }
 
+    override suspend fun updateItem(
+        businessId: String,
+        itemId: String,
+        name: String,
+        unitLabel: String,
+        costPriceCents: Long,
+        sellingPriceCents: Long,
+        lowStockThreshold: Double
+    ): AppResult<Unit> {
+        val cleanName = name.trim()
+        if (cleanName.length < 2) return AppResult.Error("Item name is required.")
+        if (costPriceCents < 0 || sellingPriceCents < 0 || lowStockThreshold < 0.0) {
+            return AppResult.Error("Values cannot be negative.")
+        }
+        val existing = catalogDao.findItem(businessId, itemId)
+            ?: return AppResult.Error("Item not found in active business.")
+        catalogDao.updateItem(
+            existing.copy(
+                name = cleanName,
+                unitLabel = unitLabel.trim().ifBlank { "unit" },
+                costPriceCents = costPriceCents,
+                sellingPriceCents = sellingPriceCents,
+                lowStockThreshold = lowStockThreshold,
+                updatedAtEpochMs = System.currentTimeMillis()
+            )
+        )
+        return AppResult.Success(Unit)
+    }
+
+    override suspend fun archiveItem(businessId: String, itemId: String): AppResult<Unit> {
+        val existing = catalogDao.findItem(businessId, itemId)
+            ?: return AppResult.Error("Item not found in active business.")
+        catalogDao.updateItem(existing.copy(isActive = false, updatedAtEpochMs = System.currentTimeMillis()))
+        return AppResult.Success(Unit)
+    }
+
     override suspend fun adjustStock(
         businessId: String,
         itemId: String,
@@ -175,4 +211,4 @@ class LocalCatalogRepository(
         note = note,
         createdAtEpochMs = createdAtEpochMs
     )
-}
+}

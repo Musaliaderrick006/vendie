@@ -1,6 +1,11 @@
 package com.musalia.vendie.feature.business
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.musalia.vendie.core.ui.VendiePalette
 import com.musalia.vendie.domain.model.CatalogItemRecord
+import com.musalia.vendie.domain.model.MoneyText
+import com.musalia.vendie.domain.model.SERVICE_UNIT
 import com.musalia.vendie.domain.model.StockMovementType
 import java.util.Locale
 
@@ -42,6 +49,8 @@ fun BusinessScreen(
     uiState: CatalogUiState,
     onCreateItem: (String, String?, String, String, String, String, String, () -> Unit) -> Unit,
     onAdjustStock: (itemId: String, type: StockMovementType, qtyText: String, note: String?) -> Unit,
+    onUpdateItem: (String, String, String, String, String, String, () -> Unit) -> Unit,
+    onArchiveItem: (String, () -> Unit) -> Unit,
     onDismissMessages: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -49,6 +58,9 @@ fun BusinessScreen(
     var adjustTarget by remember { mutableStateOf<Pair<CatalogItemRecord, StockMovementType>?>(null) }
     var adjustQty by remember { mutableStateOf("1") }
     var adjustNote by remember { mutableStateOf("") }
+    var editTarget by remember { mutableStateOf<CatalogItemRecord?>(null) }
+    var search by remember { mutableStateOf("") }
+    val visibleItems = uiState.items.filter { it.name.contains(search.trim(), ignoreCase = true) }
     val lowStockCount = uiState.items.count { it.isLowStock }
 
     LazyColumn(
@@ -89,7 +101,11 @@ fun BusinessScreen(
             }
         }
 
-        items(uiState.items, key = { it.id }) { item ->
+        if (uiState.items.isNotEmpty()) {
+            item { ItemField(search, { search = it }, "Search products and services") }
+        }
+
+        items(visibleItems, key = { it.id }) { item ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
@@ -108,25 +124,32 @@ fun BusinessScreen(
                         }
                         Text(formatMoney(item.sellingPriceCents, currencyCode), style = MaterialTheme.typography.titleMedium, color = VendiePalette.EmeraldPrimary)
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = if (item.isLowStock) VendiePalette.DangerSoft else VendiePalette.EmeraldSoft
-                        ) {
-                            Text(
-                                "${item.quantityOnHand} ${item.unitLabel}" + if (item.isLowStock) " • Low" else " in stock",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (item.isLowStock) VendiePalette.Danger else VendiePalette.EmeraldDark
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (item.isLowStock) VendiePalette.DangerSoft else VendiePalette.EmeraldSoft
+                    ) {
+                        Text(
+                            when {
+                                item.isService -> "Service"
+                                item.isLowStock -> "${item.quantityOnHand} ${item.unitLabel} • Low"
+                                else -> "${item.quantityOnHand} ${item.unitLabel} in stock"
+                            },
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (item.isLowStock) VendiePalette.Danger else VendiePalette.EmeraldDark
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = {
+                            onDismissMessages(); editTarget = item
+                        }) { Text("Edit") }
+                        if (!item.isService) {
                             OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = {
                                 adjustQty = "1"; adjustNote = ""; adjustTarget = item to StockMovementType.RESTOCK
-                            }) { Text("Restock") }
+                            }) { Text("Add stock") }
                             OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = {
-                                adjustQty = "1"; adjustNote = ""; adjustTarget = item to StockMovementType.SALE_DEDUCTION
-                            }) { Text("Deduct") }
+                                adjustQty = "1"; adjustNote = ""; adjustTarget = item to StockMovementType.WASTAGE
+                            }) { Text("Remove") }
                         }
                     }
                 }
@@ -141,7 +164,7 @@ fun BusinessScreen(
                         uiState.movements.take(10).forEach { mv ->
                             val sign = if (mv.quantityDelta >= 0) "+" else ""
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(mv.type.name.replace('_', ' ') + (mv.note?.let { " • $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                Text((uiState.items.firstOrNull { it.id == mv.itemId }?.name ?: "Removed item") + " • " + mv.type.name.replace('_', ' ') + (mv.note?.let { " • $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                                 Text("$sign${mv.quantityDelta}", style = MaterialTheme.typography.labelLarge, color = if (mv.quantityDelta >= 0) VendiePalette.EmeraldPrimary else VendiePalette.Danger)
                             }
                         }
@@ -152,23 +175,63 @@ fun BusinessScreen(
     }
 
     if (showAddDialog) {
-        AddCatalogItemDialog(currencyCode, uiState.isSaving, { showAddDialog = false }) { name, sku, unit, cost, sell, qty, low ->
+        ItemDialog(
+            currencyCode = currencyCode,
+            existing = null,
+            isSaving = uiState.isSaving,
+            errorMessage = uiState.errorMessage,
+            onDismiss = { showAddDialog = false; onDismissMessages() },
+            onArchive = null
+        ) { name, sku, unit, cost, sell, qty, low ->
             onCreateItem(name, sku, unit, cost, sell, qty, low) { showAddDialog = false }
         }
     }
 
+    editTarget?.let { item ->
+        ItemDialog(
+            currencyCode = currencyCode,
+            existing = item,
+            isSaving = uiState.isSaving,
+            errorMessage = uiState.errorMessage,
+            onDismiss = { editTarget = null; onDismissMessages() },
+            onArchive = { onArchiveItem(item.id) { editTarget = null } }
+        ) { name, _, unit, cost, sell, _, low ->
+            onUpdateItem(item.id, name, unit, cost, sell, low) { editTarget = null }
+        }
+    }
+
     adjustTarget?.let { (item, type) ->
+        val adding = type == StockMovementType.RESTOCK
         AlertDialog(
             onDismissRequest = { adjustTarget = null },
-            title = { Text("${if (type == StockMovementType.RESTOCK) "Restock" else "Deduct"} ${item.name}") },
+            title = { Text("${if (adding) "Add stock to" else "Remove stock from"} ${item.name}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(adjustQty, { adjustQty = it }, label = { Text("Quantity (${item.unitLabel})") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                    OutlinedTextField(adjustNote, { adjustNote = it }, label = { Text("Note (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                    if (!adding) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = type == StockMovementType.WASTAGE,
+                                onClick = { adjustTarget = item to StockMovementType.WASTAGE },
+                                label = { Text("Damaged") }
+                            )
+                            FilterChip(
+                                selected = type == StockMovementType.ADJUSTMENT,
+                                onClick = { adjustTarget = item to StockMovementType.ADJUSTMENT },
+                                label = { Text("Count correction") }
+                            )
+                        }
+                        Text("To sell an item, use Record Sale.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    ItemField(adjustQty, { adjustQty = it }, "Quantity (${item.unitLabel})", KeyboardType.Decimal)
+                    ItemField(adjustNote, { adjustNote = it }, "Note (optional)")
                 }
             },
             confirmButton = {
-                TextButton(onClick = { onAdjustStock(item.id, type, adjustQty, adjustNote.ifBlank { null }); adjustTarget = null }) { Text("Save") }
+                TextButton(onClick = {
+                    val quantity = if (type == StockMovementType.ADJUSTMENT) "-${adjustQty.trim()}" else adjustQty
+                    onAdjustStock(item.id, type, quantity, adjustNote.ifBlank { null })
+                    adjustTarget = null
+                }) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { adjustTarget = null }) { Text("Cancel") } }
         )
@@ -176,39 +239,86 @@ fun BusinessScreen(
 }
 
 @Composable
-private fun AddCatalogItemDialog(
+private fun ItemDialog(
     currencyCode: String,
+    existing: CatalogItemRecord?,
     isSaving: Boolean,
+    errorMessage: String?,
     onDismiss: () -> Unit,
+    onArchive: (() -> Unit)?,
     onSubmit: (String, String?, String, String, String, String, String) -> Unit
 ) {
-    var name by remember { mutableStateOf("") }
+    var isService by remember { mutableStateOf(existing?.isService == true) }
+    var name by remember { mutableStateOf(existing?.name ?: "") }
     var sku by remember { mutableStateOf("") }
-    var unit by remember { mutableStateOf("unit") }
-    var cost by remember { mutableStateOf("0") }
-    var sell by remember { mutableStateOf("0") }
-    var qty by remember { mutableStateOf("0") }
-    var low by remember { mutableStateOf("5") }
+    var unit by remember { mutableStateOf(existing?.takeUnless { it.isService }?.unitLabel ?: "pcs") }
+    var cost by remember { mutableStateOf(existing?.let { MoneyText.plain(it.costPriceCents) } ?: "") }
+    var sell by remember { mutableStateOf(existing?.let { MoneyText.plain(it.sellingPriceCents) } ?: "") }
+    var qty by remember { mutableStateOf("") }
+    var low by remember { mutableStateOf(existing?.lowStockThreshold?.toString() ?: "5") }
+    var confirmRemove by remember { mutableStateOf(false) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Catalog Item") },
+        title = { Text(if (existing == null) "New item" else "Edit item") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(unit, { unit = it }, label = { Text("Unit (pcs, pack, kg)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(cost, { cost = it }, label = { Text("Cost ($currencyCode)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(sell, { sell = it }, label = { Text("Selling ($currencyCode)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(qty, { qty = it }, label = { Text("Opening Stock") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(low, { low = it }, label = { Text("Low Stock Alert") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(sku, { sku = it }, label = { Text("SKU (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !isService, onClick = { isService = false }, label = { Text("Product") })
+                    FilterChip(selected = isService, onClick = { isService = true }, label = { Text("Service") })
+                }
+                ItemField(name, { name = it }, "Name")
+                ItemField(sell, { sell = it }, "Selling price ($currencyCode)", KeyboardType.Decimal)
+                ItemField(cost, { cost = it }, "Cost price ($currencyCode, optional)", KeyboardType.Decimal)
+                if (!isService) {
+                    ItemField(unit, { unit = it }, "Unit (pcs, pack, kg)")
+                    if (existing == null) ItemField(qty, { qty = it }, "Opening stock", KeyboardType.Decimal)
+                    ItemField(low, { low = it }, "Warn me when stock reaches", KeyboardType.Decimal)
+                }
+                if (existing == null) ItemField(sku, { sku = it }, "SKU (optional)")
+                if (onArchive != null) {
+                    TextButton(onClick = { if (confirmRemove) onArchive() else confirmRemove = true }) {
+                        Text(if (confirmRemove) "Tap again to remove" else "Remove item", color = VendiePalette.Danger)
+                    }
+                }
+                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
             }
         },
         confirmButton = {
-            TextButton(enabled = !isSaving, onClick = { onSubmit(name, sku.ifBlank { null }, unit, cost, sell, qty, low) }) {
-                Text(if (isSaving) "Saving..." else "Add")
-            }
+            TextButton(enabled = !isSaving, onClick = {
+                onSubmit(
+                    name,
+                    sku.ifBlank { null },
+                    if (isService) SERVICE_UNIT else unit,
+                    cost,
+                    sell,
+                    if (isService) "0" else qty,
+                    if (isService) "0" else low
+                )
+            }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+private fun ItemField(
+    value: String,
+    onChange: (String) -> Unit,
+    label: String,
+    keyboard: KeyboardType = KeyboardType.Text
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
     )
 }
 
@@ -227,4 +337,4 @@ private fun StatusBanner(message: String, isError: Boolean, onDismiss: () -> Uni
 }
 
 private fun formatMoney(cents: Long, currencyCode: String): String =
-    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)
+    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)

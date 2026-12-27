@@ -13,9 +13,15 @@ data class CatalogItemRecord(
     val isActive: Boolean,
     val updatedAtEpochMs: Long
 ) {
+    /** Services are sold without stock. */
+    val isService: Boolean
+        get() = unitLabel.equals(SERVICE_UNIT, ignoreCase = true)
+
     val isLowStock: Boolean
-        get() = isActive && quantityOnHand <= lowStockThreshold
+        get() = isActive && !isService && quantityOnHand <= lowStockThreshold
 }
+
+const val SERVICE_UNIT = "service"
 
 enum class StockMovementType {
     RESTOCK,
@@ -33,4 +39,4 @@ data class StockMovementRecord(
     val unitCostCents: Long,
     val note: String?,
     val createdAtEpochMs: Long
-)
+)

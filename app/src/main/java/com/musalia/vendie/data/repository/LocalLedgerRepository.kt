@@ -15,6 +15,7 @@ import com.musalia.vendie.domain.model.LedgerReversal
 import com.musalia.vendie.domain.model.MoneyText
 import com.musalia.vendie.domain.model.PaymentLeg
 import com.musalia.vendie.domain.model.PaymentMethod
+import com.musalia.vendie.domain.model.SERVICE_UNIT
 import com.musalia.vendie.domain.model.StockMovementType
 import com.musalia.vendie.domain.repository.LedgerRepository
 import kotlinx.coroutines.flow.Flow
@@ -138,12 +139,13 @@ class LocalLedgerRepository(
             if (!(qty > 0.0)) return AppResult.Error("Quantity must be positive.")
             val item = catalogDao.findItem(businessId, catalogItemId)
                 ?: return AppResult.Error("Selected item not found in active business.")
+            soldQuantity = qty
+            val isService = item.unitLabel.equals(SERVICE_UNIT, ignoreCase = true)
             val newQty = item.quantityOnHand - qty
-            if (newQty < 0.0) {
+            if (!isService && newQty < 0.0) {
                 return AppResult.Error("Insufficient stock for ${item.name} (${item.quantityOnHand} ${item.unitLabel} left).")
             }
-            soldQuantity = qty
-            stockSpec = LedgerDao.StockUpdateSpec(
+            if (!isService) stockSpec = LedgerDao.StockUpdateSpec(
                 dao = catalogDao,
                 businessId = businessId,
                 itemId = item.id,
@@ -239,7 +241,7 @@ class LocalLedgerRepository(
         if (sold != null) {
             val item = catalogDao.findItem(businessId, sold.catalogItemId!!)
             val qty = sold.quantity!!
-            if (item != null) {
+            if (item != null && !item.unitLabel.equals(SERVICE_UNIT, ignoreCase = true)) {
                 stockSpec = LedgerDao.StockUpdateSpec(
                     dao = catalogDao,
                     businessId = businessId,

@@ -248,6 +248,8 @@ fun VendieNavHost() {
                         catalogViewModel.createItem(name, sku, unit, cost, sell, qty, low, onDone)
                     },
                     onAdjustStock = catalogViewModel::adjustStock,
+                    onUpdateItem = catalogViewModel::updateItem,
+                    onArchiveItem = catalogViewModel::archiveItem,
                     onDismissMessages = catalogViewModel::clearMessages
                 )
             }

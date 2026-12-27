@@ -101,6 +101,45 @@ class CatalogViewModel(
         }
     }
 
+    fun updateItem(
+        itemId: String,
+        name: String,
+        unitLabel: String,
+        costMajor: String,
+        sellingMajor: String,
+        lowStockText: String,
+        onSuccess: () -> Unit
+    ) {
+        val businessId = _uiState.value.businessId ?: return
+        val costCents = parseMajorToCents(costMajor) ?: return setError("Enter a valid cost price.")
+        val sellingCents = parseMajorToCents(sellingMajor) ?: return setError("Enter a valid selling price.")
+        val lowStock = lowStockText.trim().ifEmpty { "0" }.toDoubleOrNull()
+            ?: return setError("Enter a valid low-stock level.")
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isSaving = true, errorMessage = null, statusMessage = null)
+            when (val res = catalogRepository.updateItem(businessId, itemId, name, unitLabel, costCents, sellingCents, lowStock)) {
+                is AppResult.Success -> {
+                    _uiState.value = _uiState.value.copy(isSaving = false, statusMessage = "Saved changes")
+                    onSuccess()
+                }
+                is AppResult.Error -> _uiState.value = _uiState.value.copy(isSaving = false, errorMessage = res.message)
+            }
+        }
+    }
+
+    fun archiveItem(itemId: String, onSuccess: () -> Unit) {
+        val businessId = _uiState.value.businessId ?: return
+        viewModelScope.launch {
+            when (val res = catalogRepository.archiveItem(businessId, itemId)) {
+                is AppResult.Success -> {
+                    _uiState.value = _uiState.value.copy(statusMessage = "Item removed", errorMessage = null)
+                    onSuccess()
+                }
+                is AppResult.Error -> _uiState.value = _uiState.value.copy(errorMessage = res.message)
+            }
+        }
+    }
+
     fun adjustStock(itemId: String, type: StockMovementType, qtyText: String, note: String? = null) {
         val businessId = _uiState.value.businessId ?: return
         val qty = qtyText.trim().toDoubleOrNull()
@@ -133,4 +172,4 @@ class CatalogViewModel(
         if (bd < java.math.BigDecimal.ZERO) return null
         return bd.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).longValueExact()
     }
-}
+}

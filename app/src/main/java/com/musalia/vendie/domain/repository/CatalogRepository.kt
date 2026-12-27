@@ -26,6 +26,16 @@ interface CatalogRepository {
         sellingPriceCents: Long,
         lowStockThreshold: Double
     ): AppResult<Unit>
+    suspend fun updateItem(
+        businessId: String,
+        itemId: String,
+        name: String,
+        unitLabel: String,
+        costPriceCents: Long,
+        sellingPriceCents: Long,
+        lowStockThreshold: Double
+    ): AppResult<Unit>
+    suspend fun archiveItem(businessId: String, itemId: String): AppResult<Unit>
     suspend fun adjustStock(
         businessId: String,
         itemId: String,
@@ -33,4 +43,4 @@ interface CatalogRepository {
         quantityDelta: Double,
         note: String?
     ): AppResult<CatalogItemRecord>
-}
+}
