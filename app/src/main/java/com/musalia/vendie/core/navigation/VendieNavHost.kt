@@ -257,7 +257,6 @@ fun VendieNavHost() {
                         pendingSyncCount = pendingSyncCount,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
-                    VendieSecondaryButton(text = "Split payment checkout", onClick = { showSplitPaymentDialog = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 ActivityScreen(
                     businessName = activeBusiness?.name ?: "Business",
                     currencyCode = activeBusiness?.currencyCode ?: "KES",
@@ -390,7 +389,6 @@ fun VendieNavHost() {
             }
             composable(VendieTab.MORE.route) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    VendieSecondaryButton(text = "Export & delete business data", onClick = { showDataDeletionDialog = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 MoreScreen(
                     user = currentUser,
                     activeBusiness = activeBusiness,
