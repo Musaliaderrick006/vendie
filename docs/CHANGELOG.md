@@ -1,4 +1,5 @@
 # Changelog
 
-- v0.1.0-mvp (4fac4d7): Offline-first Room v4 foundation, auth, catalog, ledger, KPIs/CSV, team roles, fintech UI polish, initial README.
-- Next: MIGRATION_2_3 stock_movements fix and full docs/ baseline.
+- 810fe3d: Part 2 8.2.F extra components and QA docs.
+- 2bec543: 10-state VendieScreenState and Part 2 dialog wiring.
+

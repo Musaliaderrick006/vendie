@@ -1,6 +1,4 @@
 # Product Requirements
 
-- Multi-business scoping by activeBusinessId with strict ownership/membership checks.
-- Offline-first Room persistence for auth, catalog, stock movements, sales, expenses, credit accounts, and team roles.
-- Deterministic KPIs, payment method breakdowns, and CSV export.
-- Planned expansion: Customers, Suppliers, Orders/Jobs/Appointments, split Payment rows, immutable reversals, WorkManager sync queue, and Swahili localization.
+Covers auth/onboarding, multi-business switching, products/services, sales, split payments (manual M-Pesa disclosure), credit/madeni, expenses, suppliers, stock, reports, and CSV backup exports.
+
