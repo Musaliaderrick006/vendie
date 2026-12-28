@@ -3,6 +3,7 @@ package com.musalia.vendie.feature.insights
 import com.musalia.vendie.domain.model.BusinessSummary
 import com.musalia.vendie.domain.model.LedgerEntryRecord
 import com.musalia.vendie.domain.model.PeriodReportCalculator
+import com.musalia.vendie.domain.model.ReportRange
 import com.musalia.vendie.domain.model.VendieCoach
 
 object CoachStateBuilder {
@@ -16,7 +17,12 @@ object CoachStateBuilder {
         pendingSyncCount: Int,
         nowEpochMs: Long = System.currentTimeMillis()
     ): CoachUiState {
-        val startMs = (nowEpochMs - selectedPeriod.windowMs).coerceAtLeast(0L)
+        val range = when (selectedPeriod) {
+            ReportingPeriod.TODAY -> ReportRange.TODAY
+            ReportingPeriod.THIS_WEEK -> ReportRange.WEEK
+            ReportingPeriod.THIS_MONTH -> ReportRange.MONTH
+        }
+        val startMs = range.startEpochMs(nowEpochMs)
         val periodSummary = PeriodReportCalculator.summarizeRange(
             entries = entries,
             startInclusiveEpochMs = startMs,
@@ -49,4 +55,4 @@ object CoachStateBuilder {
             pendingSyncCount = pendingSyncCount
         )
     }
-}
+}

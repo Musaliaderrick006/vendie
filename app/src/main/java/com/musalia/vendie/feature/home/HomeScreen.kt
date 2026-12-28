@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.musalia.vendie.core.ui.VendiePalette
+import com.musalia.vendie.domain.model.BusinessReport
 import com.musalia.vendie.domain.model.BusinessSummary
 import java.util.Locale
 
@@ -47,6 +48,7 @@ fun HomeScreen(
     businessName: String,
     currencyCode: String,
     summary: BusinessSummary,
+    today: BusinessReport,
     onOpenActivity: () -> Unit,
     onOpenBusiness: () -> Unit,
     onOpenInsights: () -> Unit,
@@ -88,7 +90,7 @@ fun HomeScreen(
             }
         }
 
-        // Hero Net Cashflow Card
+        // Today's figures
         item {
             Box(
                 modifier = Modifier
@@ -103,12 +105,12 @@ fun HomeScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "Net Cashflow",
+                        "Sales today",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.8f)
                     )
                     Text(
-                        formatMoney(summary.netCashflowCents, currencyCode),
+                        formatMoney(today.salesCents, currencyCode),
                         style = MaterialTheme.typography.displaySmall,
                         color = Color.White
                     )
@@ -117,8 +119,8 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        HeroStat("Total Sales", formatMoney(summary.totalSalesCents, currencyCode))
-                        HeroStat("Credit Repaid", formatMoney(summary.totalCreditRepaidCents, currencyCode))
+                        HeroStat("Expenses today", formatMoney(today.expensesCents, currencyCode))
+                        HeroStat("Estimated profit", formatMoney(today.estimatedProfitCents, currencyCode))
                     }
                 }
             }
@@ -128,13 +130,13 @@ fun HomeScreen(
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KpiCard(
-                    title = "Expenses",
+                    title = "All expenses",
                     value = formatMoney(summary.totalExpensesCents, currencyCode),
                     accent = VendiePalette.Danger,
                     modifier = Modifier.weight(1f)
                 )
                 KpiCard(
-                    title = "Open Credit",
+                    title = "Owed to you",
                     value = formatMoney(summary.openCreditCents, currencyCode),
                     accent = VendiePalette.AmberAccent,
                     modifier = Modifier.weight(1f)
@@ -232,7 +234,7 @@ fun HomeScreen(
                     ActionIcon(Icons.Outlined.Analytics, VendiePalette.EmeraldPrimary)
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "Insights & CSV Export",
+                            "Reports and insights",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -288,4 +290,4 @@ private fun ActionIcon(icon: ImageVector, tint: Color) {
 }
 
 private fun formatMoney(cents: Long, currencyCode: String): String =
-    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)
+    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)

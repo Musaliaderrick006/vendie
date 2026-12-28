@@ -40,8 +40,10 @@ object PeriodReportCalculator {
             salesCents = sales,
             repaymentsCents = repayments,
             expensesCents = expenses,
-            netCashflowCents = sales + repayments - expenses,
+            netCashflowCents = sales + repayments - expenses -
+                filtered.filter { it.type == LedgerEntryType.SALE && it.paymentMethod == PaymentMethod.CREDIT }
+                    .sumOf { it.amountCents },
             entryCount = filtered.size
         )
     }
-}
+}

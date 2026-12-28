@@ -61,6 +61,8 @@ import com.musalia.vendie.data.repository.LocalTeamRepository
 import com.musalia.vendie.data.repository.LocalWorkItemRepository
 import com.musalia.vendie.domain.model.BusinessAnalytics
 import com.musalia.vendie.domain.model.BusinessPassportRecord
+import com.musalia.vendie.domain.model.ReportBuilder
+import com.musalia.vendie.domain.model.ReportRange
 import com.musalia.vendie.core.export.BackupExportStore
 import kotlinx.coroutines.launch
 import com.musalia.vendie.domain.model.OfflineBackupPackager
@@ -234,6 +236,9 @@ fun VendieNavHost() {
                     businessName = activeBusiness?.name ?: "Vendie",
                     currencyCode = activeBusiness?.currencyCode ?: "KES",
                     summary = summary,
+                    today = System.currentTimeMillis().let { now ->
+                        ReportBuilder.build(ledgerUiState.entries, catalogUiState.items, ReportRange.TODAY.startEpochMs(now), now)
+                    },
                     onOpenActivity = { navigateToTab(VendieTab.ACTIVITY) },
                     onOpenBusiness = { navigateToTab(VendieTab.BUSINESS) },
                     onOpenInsights = { navigateToTab(VendieTab.INSIGHTS) }
@@ -277,7 +282,8 @@ fun VendieNavHost() {
                     businessName = activeBusiness?.name ?: "Business",
                     currencyCode = activeBusiness?.currencyCode ?: "KES",
                     summary = summary,
-                    entries = ledgerUiState.entries
+                    entries = ledgerUiState.entries,
+                    items = catalogUiState.items
                 )
             }
             composable(VendieTab.HUB.route) {
