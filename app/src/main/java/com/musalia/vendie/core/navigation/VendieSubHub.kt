@@ -44,7 +44,7 @@ fun VendieSubHub(
     onAddSupplier: (String, String?, String?, String?, () -> Unit) -> Unit,
     onDismissDirectoryMessages: () -> Unit,
     onSelectWorkKind: (WorkItemKind?) -> Unit,
-    onCreateWorkItem: (WorkItemKind, String, String?, Long?, () -> Unit) -> Unit,
+    onCreateWorkItem: (WorkItemKind, String, String?, Long?, Long?, () -> Unit) -> Unit,
     onAdvanceWorkStatus: (String, WorkItemStatus) -> Unit,
     onDismissWorkMessages: () -> Unit,
     onSelectCoachPeriod: (ReportingPeriod) -> Unit,
@@ -52,6 +52,12 @@ fun VendieSubHub(
     onTogglePassportHistory: (Boolean) -> Unit,
     onTogglePassportPerformance: (Boolean) -> Unit,
     onTogglePassportContact: (Boolean) -> Unit,
+    currencyCode: String,
+    debtByName: Map<String, Long>,
+    onUpdateCustomer: (String, String, String?, String?, () -> Unit) -> Unit,
+    onUpdateSupplier: (String, String, String?, String?, String?, () -> Unit) -> Unit,
+    onRemoveContact: (String, Boolean, () -> Unit) -> Unit,
+    onCancelWorkItem: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -88,6 +94,11 @@ fun VendieSubHub(
                 onAddCustomer = onAddCustomer,
                 onAddSupplier = onAddSupplier,
                 onDismissMessages = onDismissDirectoryMessages,
+                currencyCode = currencyCode,
+                debtByName = debtByName,
+                onUpdateCustomer = onUpdateCustomer,
+                onUpdateSupplier = onUpdateSupplier,
+                onRemoveContact = onRemoveContact,
                 modifier = contentMod
             )
             VendieSubRoute.WORK_ITEMS -> WorkItemsScreen(
@@ -97,6 +108,8 @@ fun VendieSubHub(
                 onCreate = onCreateWorkItem,
                 onAdvanceStatus = onAdvanceWorkStatus,
                 onDismissMessages = onDismissWorkMessages,
+                currencyCode = currencyCode,
+                onCancelItem = onCancelWorkItem,
                 modifier = contentMod
             )
             VendieSubRoute.COACH -> CoachScreen(
@@ -120,4 +133,4 @@ fun VendieSubHub(
             )
         }
     }
-}
+}

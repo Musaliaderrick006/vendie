@@ -34,6 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.musalia.vendie.core.ui.VendiePalette
+import com.musalia.vendie.domain.model.MoneyText
+import java.text.DateFormat
+import java.util.Date
 import com.musalia.vendie.domain.model.WorkItemKind
 import com.musalia.vendie.domain.model.WorkItemStatus
 import com.musalia.vendie.domain.model.WorkItemTransitions
@@ -43,9 +46,11 @@ fun WorkItemsScreen(
     businessName: String,
     uiState: WorkItemsUiState,
     onSelectKind: (WorkItemKind?) -> Unit,
-    onCreate: (kind: WorkItemKind, title: String, customerName: String?, estimatedAmountCents: Long?, onSuccess: () -> Unit) -> Unit,
+    onCreate: (kind: WorkItemKind, title: String, customerName: String?, estimatedAmountCents: Long?, scheduledAtEpochMs: Long?, onSuccess: () -> Unit) -> Unit,
     onAdvanceStatus: (workItemId: String, currentStatus: WorkItemStatus) -> Unit,
     onDismissMessages: () -> Unit,
+    currencyCode: String,
+    onCancelItem: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
@@ -114,6 +119,13 @@ fun WorkItemsScreen(
                             Text("${item.kind.name} · ${item.status.name.replace('_', ' ')}", style = MaterialTheme.typography.labelSmall, color = VendiePalette.AmberAccent, fontWeight = FontWeight.Bold)
                             Text(item.title, style = MaterialTheme.typography.titleMedium)
                             item.customerName?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = VendiePalette.EmeraldPrimary) }
+                            item.estimatedAmountCents?.let { Text(MoneyText.format(it, currencyCode), style = MaterialTheme.typography.bodySmall) }
+                            item.scheduledAtEpochMs?.let {
+                                Text("Due ${DateFormat.getDateInstance().format(Date(it))}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (actionText != null) {
+                                TextButton(onClick = { onCancelItem(item.id) }) { Text("Cancel", color = VendiePalette.Danger) }
+                            }
                         }
                         if (actionText != null) {
                             OutlinedButton(onClick = { onAdvanceStatus(item.id, item.status) }, shape = RoundedCornerShape(10.dp)) {
@@ -127,8 +139,8 @@ fun WorkItemsScreen(
     }
 
     if (showAddDialog) {
-        AddWorkItemDialog(uiState.isSaving, { showAddDialog = false }) { kind, title, customer, amountCents ->
-            onCreate(kind, title, customer, amountCents) { showAddDialog = false }
+        AddWorkItemDialog(uiState.isSaving, { showAddDialog = false }) { kind, title, customer, amountCents, dueAt ->
+            onCreate(kind, title, customer, amountCents, dueAt) { showAddDialog = false }
         }
     }
 }
@@ -137,12 +149,13 @@ fun WorkItemsScreen(
 private fun AddWorkItemDialog(
     isSaving: Boolean,
     onDismiss: () -> Unit,
-    onSubmit: (WorkItemKind, String, String?, Long?) -> Unit
+    onSubmit: (WorkItemKind, String, String?, Long?, Long?) -> Unit
 ) {
     var selectedKind by remember { mutableStateOf(WorkItemKind.ORDER) }
     var title by remember { mutableStateOf("") }
     var customer by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
+    var daysText by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -157,12 +170,15 @@ private fun AddWorkItemDialog(
                 OutlinedTextField(title, { title = it }, label = { Text("Title *") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 OutlinedTextField(customer, { customer = it }, label = { Text("Customer (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 OutlinedTextField(amountText, { amountText = it }, label = { Text("Estimate (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(daysText, { daysText = it }, label = { Text("Due in how many days? (0 = today)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
             }
         },
         confirmButton = {
             TextButton(enabled = !isSaving, onClick = {
-                val cents = amountText.trim().toDoubleOrNull()?.let { (it * 100.0).toLong() }
-                onSubmit(selectedKind, title, customer.ifBlank { null }, cents)
+                val cents = MoneyText.parseCents(amountText)
+                val dueAt = daysText.trim().toIntOrNull()?.takeIf { it in 0..3650 }
+                    ?.let { System.currentTimeMillis() + it * 86_400_000L }
+                onSubmit(selectedKind, title, customer.ifBlank { null }, cents, dueAt)
             }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
@@ -181,4 +197,4 @@ private fun WorkBanner(message: String, isError: Boolean, onDismiss: () -> Unit)
             TextButton(onClick = onDismiss) { Text(if (isError) "Dismiss" else "OK") }
         }
     }
-}
+}

@@ -42,6 +42,24 @@ class LocalDirectoryRepository(
         return AppResult.Success(entity.toDomain())
     }
 
+    override suspend fun updateCustomer(businessId: String, id: String, name: String, phone: String?, notes: String?): AppResult<Unit> {
+        val clean = name.trim()
+        if (clean.isEmpty()) return AppResult.Error("Customer name is required.")
+        runDao.updateCustomer(businessId, id, clean, phone?.trim()?.ifBlank { null }, notes?.trim()?.ifBlank { null })
+        return AppResult.Success(Unit)
+    }
+
+    override suspend fun updateSupplier(businessId: String, id: String, name: String, phone: String?, supplyFocus: String?, notes: String?): AppResult<Unit> {
+        val clean = name.trim()
+        if (clean.isEmpty()) return AppResult.Error("Supplier name is required.")
+        runDao.updateSupplier(businessId, id, clean, phone?.trim()?.ifBlank { null }, supplyFocus?.trim()?.ifBlank { null }, notes?.trim()?.ifBlank { null })
+        return AppResult.Success(Unit)
+    }
+
+    override suspend fun removeCustomer(businessId: String, id: String) = runDao.archiveCustomer(businessId, id)
+
+    override suspend fun removeSupplier(businessId: String, id: String) = runDao.archiveSupplier(businessId, id)
+
     override suspend fun recordSplitPayments(
         businessId: String,
         transactionRefId: String,
@@ -69,4 +87,4 @@ class LocalDirectoryRepository(
 
     private fun CustomerEntity.toDomain() = CustomerRecord(id, businessId, name, phone, notes, isActive, createdAtEpochMs)
     private fun SupplierEntity.toDomain() = SupplierRecord(id, businessId, name, phone, supplyFocus, notes, isActive, createdAtEpochMs)
-}
+}

@@ -73,7 +73,41 @@ class DirectoryViewModel(
         }
     }
 
+    fun updateCustomer(id: String, name: String, phone: String?, notes: String?, onSuccess: () -> Unit) {
+        val bizId = activeBusinessId ?: return
+        viewModelScope.launch {
+            finishUpdate(directoryRepository.updateCustomer(bizId, id, name, phone, notes), onSuccess)
+        }
+    }
+
+    fun updateSupplier(id: String, name: String, phone: String?, supplyFocus: String?, notes: String?, onSuccess: () -> Unit) {
+        val bizId = activeBusinessId ?: return
+        viewModelScope.launch {
+            finishUpdate(directoryRepository.updateSupplier(bizId, id, name, phone, supplyFocus, notes), onSuccess)
+        }
+    }
+
+    fun removeContact(id: String, isCustomer: Boolean, onSuccess: () -> Unit) {
+        val bizId = activeBusinessId ?: return
+        viewModelScope.launch {
+            if (isCustomer) directoryRepository.removeCustomer(bizId, id)
+            else directoryRepository.removeSupplier(bizId, id)
+            _uiState.update { it.copy(statusMessage = "Removed.", errorMessage = null) }
+            onSuccess()
+        }
+    }
+
+    private fun finishUpdate(result: AppResult<Unit>, onSuccess: () -> Unit) {
+        when (result) {
+            is AppResult.Success -> {
+                _uiState.update { it.copy(statusMessage = "Saved.", errorMessage = null) }
+                onSuccess()
+            }
+            is AppResult.Error -> _uiState.update { it.copy(errorMessage = result.message) }
+        }
+    }
+
     fun dismissMessages() {
         _uiState.update { it.copy(errorMessage = null, statusMessage = null) }
     }
-}
+}

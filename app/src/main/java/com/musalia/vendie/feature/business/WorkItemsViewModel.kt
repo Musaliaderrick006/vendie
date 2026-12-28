@@ -45,6 +45,7 @@ class WorkItemsViewModel(
         title: String,
         customerName: String?,
         estimatedAmountCents: Long?,
+        scheduledAtEpochMs: Long?,
         onSuccess: () -> Unit
     ) {
         val bizId = activeBusinessId ?: return
@@ -56,7 +57,7 @@ class WorkItemsViewModel(
                 title = title,
                 customerName = customerName,
                 estimatedAmountCents = estimatedAmountCents,
-                scheduledAtEpochMs = null
+                scheduledAtEpochMs = scheduledAtEpochMs
             )) {
                 is AppResult.Success -> {
                     _uiState.update { it.copy(isSaving = false, statusMessage = "Item added.") }
@@ -89,7 +90,15 @@ class WorkItemsViewModel(
         }
     }
 
+    fun cancelWorkItem(workItemId: String) {
+        val bizId = activeBusinessId ?: return
+        viewModelScope.launch {
+            workItemRepository.updateStatus(bizId, workItemId, WorkItemStatus.CANCELLED)
+            _uiState.update { it.copy(statusMessage = "Cancelled.", errorMessage = null) }
+        }
+    }
+
     fun dismissMessages() {
         _uiState.update { it.copy(errorMessage = null, statusMessage = null) }
     }
-}
+}

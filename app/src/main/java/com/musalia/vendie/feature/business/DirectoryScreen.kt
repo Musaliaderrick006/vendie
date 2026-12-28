@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import com.musalia.vendie.core.ui.VendiePalette
 import com.musalia.vendie.core.ui.VendieRadius
 import com.musalia.vendie.core.ui.VendieSpacing
+import com.musalia.vendie.domain.model.CustomerRecord
+import com.musalia.vendie.domain.model.MoneyText
+import com.musalia.vendie.domain.model.SupplierRecord
 
 @Composable
 fun DirectoryScreen(
@@ -42,9 +45,16 @@ fun DirectoryScreen(
     onAddCustomer: (String, String?, String?, () -> Unit) -> Unit,
     onAddSupplier: (String, String?, String?, String?, () -> Unit) -> Unit,
     onDismissMessages: () -> Unit,
+    currencyCode: String,
+    debtByName: Map<String, Long>,
+    onUpdateCustomer: (String, String, String?, String?, () -> Unit) -> Unit,
+    onUpdateSupplier: (String, String, String?, String?, String?, () -> Unit) -> Unit,
+    onRemoveContact: (String, Boolean, () -> Unit) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var editCustomer by remember { mutableStateOf<CustomerRecord?>(null) }
+    var editSupplier by remember { mutableStateOf<SupplierRecord?>(null) }
 
     LazyColumn(
         modifier = modifier
@@ -123,12 +133,17 @@ fun DirectoryScreen(
                                 verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Text(customer.name, style = MaterialTheme.typography.titleMedium)
+                                val owed = debtByName[customer.name.lowercase()] ?: 0L
+                                if (owed > 0L) {
+                                    Text("Owes ${MoneyText.format(owed, currencyCode)}", color = VendiePalette.Danger)
+                                }
                                 customer.phone?.let {
                                     Text(it, style = MaterialTheme.typography.bodySmall, color = VendiePalette.EmeraldPrimary)
                                 }
                                 customer.notes?.let {
                                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                                TextButton(onClick = { onDismissMessages(); editCustomer = customer }) { Text("Edit") }
                             }
                         }
                     }
@@ -165,6 +180,7 @@ fun DirectoryScreen(
                                 supplier.notes?.let {
                                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                                TextButton(onClick = { onDismissMessages(); editSupplier = supplier }) { Text("Edit") }
                             }
                         }
                     }
@@ -186,6 +202,88 @@ fun DirectoryScreen(
             }
         )
     }
+
+    editCustomer?.let { customer ->
+        val owes = (debtByName[customer.name.lowercase()] ?: 0L) > 0L
+        EditContactDialog(
+            isCustomer = true,
+            initialName = customer.name,
+            initialPhone = customer.phone.orEmpty(),
+            initialFocus = "",
+            initialNotes = customer.notes.orEmpty(),
+            locked = owes,
+            errorMessage = uiState.errorMessage,
+            onDismiss = { editCustomer = null; onDismissMessages() },
+            onRemove = { onRemoveContact(customer.id, true) { editCustomer = null } }
+        ) { name, phone, _, notes ->
+            onUpdateCustomer(customer.id, name, phone, notes) { editCustomer = null }
+        }
+    }
+
+    editSupplier?.let { supplier ->
+        EditContactDialog(
+            isCustomer = false,
+            initialName = supplier.name,
+            initialPhone = supplier.phone.orEmpty(),
+            initialFocus = supplier.supplyFocus.orEmpty(),
+            initialNotes = supplier.notes.orEmpty(),
+            locked = false,
+            errorMessage = uiState.errorMessage,
+            onDismiss = { editSupplier = null; onDismissMessages() },
+            onRemove = { onRemoveContact(supplier.id, false) { editSupplier = null } }
+        ) { name, phone, focus, notes ->
+            onUpdateSupplier(supplier.id, name, phone, focus, notes) { editSupplier = null }
+        }
+    }
+}
+
+@Composable
+private fun EditContactDialog(
+    isCustomer: Boolean,
+    initialName: String,
+    initialPhone: String,
+    initialFocus: String,
+    initialNotes: String,
+    locked: Boolean,
+    errorMessage: String?,
+    onDismiss: () -> Unit,
+    onRemove: () -> Unit,
+    onSave: (String, String?, String?, String?) -> Unit
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var phone by remember { mutableStateOf(initialPhone) }
+    var focus by remember { mutableStateOf(initialFocus) }
+    var notes by remember { mutableStateOf(initialNotes) }
+    var confirmRemove by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (isCustomer) "Edit customer" else "Edit supplier") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(VendieSpacing.Sm)) {
+                OutlinedTextField(name, { name = it }, enabled = !locked, label = { Text("Name *") }, singleLine = true)
+                OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, singleLine = true)
+                if (!isCustomer) {
+                    OutlinedTextField(focus, { focus = it }, label = { Text("What they supply") }, singleLine = true)
+                }
+                OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, singleLine = true)
+                if (locked) {
+                    Text("This customer owes money, so the name cannot change and they cannot be removed.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    TextButton(onClick = { if (confirmRemove) onRemove() else confirmRemove = true }) {
+                        Text(if (confirmRemove) "Tap again to remove" else "Remove", color = VendiePalette.Danger)
+                    }
+                }
+                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSave(name, phone.ifBlank { null }, focus.ifBlank { null }, notes.ifBlank { null })
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Composable
@@ -300,4 +398,4 @@ private fun AddDirectoryEntryDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
-}
+}

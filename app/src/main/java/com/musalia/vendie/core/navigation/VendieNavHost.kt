@@ -381,6 +381,14 @@ fun VendieNavHost() {
                             }
                         },
                         onDismissWorkMessages = workItemsViewModel::dismissMessages,
+                        currencyCode = activeBusiness?.currencyCode ?: "KES",
+                        debtByName = ledgerUiState.creditAccounts
+                            .groupBy { it.customerName.lowercase() }
+                            .mapValues { (_, accounts) -> accounts.sumOf { it.balanceRemainingCents } },
+                        onUpdateCustomer = directoryViewModel::updateCustomer,
+                        onUpdateSupplier = directoryViewModel::updateSupplier,
+                        onRemoveContact = directoryViewModel::removeContact,
+                        onCancelWorkItem = workItemsViewModel::cancelWorkItem,
                         onSelectCoachPeriod = { period -> hubBundle = VendieHubStateCoordinator.selectPeriod(hubBundle, period) },
                         onTogglePassportLocation = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareLocation = v) },
                         onTogglePassportHistory = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareOperatingHistory = v) },
