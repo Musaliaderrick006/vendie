@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.business
 
+import com.musalia.vendie.core.common.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.musalia.vendie.core.common.AppResult
@@ -92,7 +93,7 @@ class CatalogViewModel(
                 is AppResult.Success -> {
                     _uiState.value = _uiState.value.copy(
                         isSaving = false,
-                        statusMessage = "Added ${res.data.name}"
+                        statusMessage = tr("Added {0}", res.data.name)
                     )
                     onSuccess()
                 }
@@ -150,7 +151,7 @@ class CatalogViewModel(
             when (val res = catalogRepository.adjustStock(businessId, itemId, type, qty, note)) {
                 is AppResult.Success -> _uiState.value = _uiState.value.copy(
                     isSaving = false,
-                    statusMessage = "Updated ${res.data.name}: ${res.data.quantityOnHand} ${res.data.unitLabel}"
+                    statusMessage = tr("Updated {0}: {1} {2}", res.data.name, res.data.quantityOnHand, res.data.unitLabel)
                 )
                 is AppResult.Error -> _uiState.value = _uiState.value.copy(isSaving = false, errorMessage = res.message)
             }
@@ -172,4 +173,4 @@ class CatalogViewModel(
         if (bd < java.math.BigDecimal.ZERO) return null
         return bd.movePointRight(2).setScale(0, java.math.RoundingMode.HALF_UP).longValueExact()
     }
-}
+}

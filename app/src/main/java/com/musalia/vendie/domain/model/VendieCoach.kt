@@ -1,5 +1,7 @@
 package com.musalia.vendie.domain.model
 
+import com.musalia.vendie.core.common.tr
+
 enum class InsightConfidence { HIGH, MEDIUM, INSUFFICIENT_DATA }
 
 data class CoachInsight(
@@ -14,9 +16,9 @@ object VendieCoach {
         if (summary.transactionCount == 0) {
             return listOf(
                 CoachInsight(
-                    title = "Not enough data yet",
-                    explanation = "Record sales and expenses in $periodLabel to unlock deterministic business insights.",
-                    source = "Ledger ($periodLabel)",
+                    title = tr("Not enough data yet"),
+                    explanation = tr("Record sales and expenses in {0} to unlock deterministic business insights.", tr(periodLabel)),
+                    source = tr("Ledger ({0})", tr(periodLabel)),
                     confidence = InsightConfidence.INSUFFICIENT_DATA
                 )
             )
@@ -26,38 +28,38 @@ object VendieCoach {
 
         if (summary.netCashflowCents < 0L) {
             insights += CoachInsight(
-                title = "Negative net cashflow",
-                explanation = "Recorded expenses exceed recorded inflows for $periodLabel.",
-                source = "Ledger summary ($periodLabel, ${summary.transactionCount} entries)",
+                title = tr("Negative net cashflow"),
+                explanation = tr("Recorded expenses exceed recorded inflows for {0}.", tr(periodLabel)),
+                source = tr("Ledger summary ({0}, {1} entries)", tr(periodLabel), summary.transactionCount),
                 confidence = InsightConfidence.HIGH
             )
         } else {
             insights += CoachInsight(
-                title = "Positive net cashflow",
-                explanation = "Recorded sales and repayments exceed recorded expenses for $periodLabel.",
-                source = "Ledger summary ($periodLabel, ${summary.transactionCount} entries)",
+                title = tr("Positive net cashflow"),
+                explanation = tr("Recorded sales and repayments exceed recorded expenses for {0}.", tr(periodLabel)),
+                source = tr("Ledger summary ({0}, {1} entries)", tr(periodLabel), summary.transactionCount),
                 confidence = InsightConfidence.HIGH
             )
         }
 
         if (summary.openCreditCents > 0L) {
             insights += CoachInsight(
-                title = "Unpaid customer credit",
-                explanation = "Open Madeni balances remain outstanding and reduce available cash ($currencyCode).",
-                source = "Credit accounts ($periodLabel)",
+                title = tr("Unpaid customer credit"),
+                explanation = tr("Open Madeni balances remain outstanding and reduce available cash ({0}).", currencyCode),
+                source = tr("Credit accounts ({0})", tr(periodLabel)),
                 confidence = InsightConfidence.HIGH
             )
         }
 
         if (summary.lowStockCount > 0) {
             insights += CoachInsight(
-                title = "Low-stock alert",
-                explanation = "${summary.lowStockCount} active catalog item(s) are at or below their low-stock threshold.",
-                source = "Catalog inventory",
+                title = tr("Low-stock alert"),
+                explanation = tr("{0} active catalog item(s) are at or below their low-stock threshold.", summary.lowStockCount),
+                source = tr("Catalog inventory"),
                 confidence = InsightConfidence.HIGH
             )
         }
 
         return insights
     }
-}
+}

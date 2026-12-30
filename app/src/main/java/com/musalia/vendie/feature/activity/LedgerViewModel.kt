@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.activity
 
+import com.musalia.vendie.core.common.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.musalia.vendie.core.common.AppResult
@@ -170,7 +171,7 @@ class LedgerViewModel(
                 is AppResult.Success -> {
                     _uiState.value = _uiState.value.copy(
                         isSaving = false,
-                        statusMessage = "Updated ${res.data.customerName} (${res.data.status.name})"
+                        statusMessage = tr("Updated {0} ({1})", res.data.customerName, tr(res.data.status.name))
                     )
                     onSuccess()
                 }

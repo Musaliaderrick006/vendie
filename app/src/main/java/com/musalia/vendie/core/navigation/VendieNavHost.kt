@@ -1,5 +1,6 @@
 package com.musalia.vendie.core.navigation
 
+import com.musalia.vendie.core.common.tr
 import com.musalia.vendie.data.local.entity.AuditEventEntity
 import com.musalia.vendie.domain.model.WorkItemStatus
 
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.navigationBarsPadding
 import com.musalia.vendie.core.backup.BackupControls
+import com.musalia.vendie.core.ui.LanguageSwitch
 import com.musalia.vendie.feature.auth.AuthMode
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -232,8 +234,8 @@ fun VendieNavHost() {
                     NavigationBarItem(
                         selected = selected,
                         onClick = { navigateToTab(tab) },
-                        icon = { Icon(tab.icon, tab.label) },
-                        label = { Text(tab.label) }
+                        icon = { Icon(tab.icon, tr(tab.label)) },
+                        label = { Text(tr(tab.label)) }
                     )
                 }
             }
@@ -321,7 +323,7 @@ fun VendieNavHost() {
                                 TextButton(onClick = {
                                     hubBundle = VendieHubStateCoordinator.clearExportSummary(hubBundle)
                                 }) {
-                                    Text("OK")
+                                    Text(tr("OK"))
                                 }
                             }
                         }
@@ -352,7 +354,7 @@ fun VendieNavHost() {
                             val persisted = BackupExportStore.saveBundle(context, bundle, activeBusiness?.name ?: "Vendie")
                             hubBundle = VendieHubStateCoordinator.recordExportSummary(
                                 hubBundle,
-                                "Saved ${persisted.csvFile.name} (${persisted.rowCount} rows)"
+                                tr("Saved {0} ({1} rows)", persisted.csvFile.name, persisted.rowCount)
                             )
                             activeBusiness?.id?.let { businessId ->
                                 exportScope.launch {
@@ -407,6 +409,7 @@ fun VendieNavHost() {
                         accountContent = { accountModifier ->
                             Column(modifier = accountModifier.fillMaxSize()) {
                                 BackupControls(db, showBackup = true, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                                LanguageSwitch(modifier = Modifier.padding(horizontal = 16.dp))
                                 MoreScreen(
                                     user = currentUser,
                                     activeBusiness = activeBusiness,

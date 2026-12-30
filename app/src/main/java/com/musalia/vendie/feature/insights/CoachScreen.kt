@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.insights
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,14 +45,14 @@ fun CoachScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(VendieSpacing.Xs)) {
                 Text(
-                    "VENDIE COACH",
+                    tr("VENDIE COACH"),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = VendiePalette.EmeraldPrimary
                 )
                 Text(businessName, style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Deterministic insights from your recorded ledger.",
+                    tr("Deterministic insights from your recorded ledger."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -64,7 +65,7 @@ fun CoachScreen(
                     FilterChip(
                         selected = uiState.selectedPeriod == period,
                         onClick = { onSelectPeriod(period) },
-                        label = { Text(period.label) }
+                        label = { Text(tr(period.label)) }
                     )
                 }
             }
@@ -78,7 +79,7 @@ fun CoachScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        "${uiState.pendingSyncCount} offline change(s) pending sync.",
+                        tr("{0} offline change(s) pending sync.", uiState.pendingSyncCount),
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = VendiePalette.AmberAccent,
@@ -101,7 +102,7 @@ fun CoachScreen(
                     verticalArrangement = Arrangement.spacedBy(VendieSpacing.Sm)
                 ) {
                     Text(
-                        "Summary (${s.label})",
+                        tr("Summary ({0})", tr(s.label)),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -114,7 +115,7 @@ fun CoachScreen(
                         emphasize = true
                     )
                     Text(
-                        "${s.entryCount} ledger entry(ies) included",
+                        tr("{0} ledger entry(ies) included", s.entryCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -136,7 +137,7 @@ private fun MetricRow(label: String, value: String, emphasize: Boolean = false) 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            label,
+            tr(label),
             style = if (emphasize) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
             fontWeight = if (emphasize) FontWeight.Bold else FontWeight.Normal
         )
@@ -180,7 +181,7 @@ private fun InsightCard(insight: CoachInsight) {
                 Text(insight.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Surface(shape = RoundedCornerShape(VendieRadius.Pill), color = badgeBg) {
                     Text(
-                        insight.confidence.name.replace('_', ' '),
+                        tr(insight.confidence.name.replace('_', ' ')),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = badgeFg,
@@ -190,7 +191,7 @@ private fun InsightCard(insight: CoachInsight) {
             }
             Text(insight.explanation, style = MaterialTheme.typography.bodyMedium)
             Text(
-                "Source: ${insight.source}",
+                tr("Source: {0}", insight.source),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -201,4 +202,4 @@ private fun InsightCard(insight: CoachInsight) {
 private fun formatMoney(currencyCode: String, cents: Long): String {
     val value = cents / 100.0
     return String.format(Locale.US, "%s %,.2f", currencyCode, value)
-}
+}

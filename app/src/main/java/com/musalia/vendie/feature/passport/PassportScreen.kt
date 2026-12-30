@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.passport
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,7 +45,7 @@ fun PassportScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(VendieSpacing.Xs)) {
                 Text(
-                    "BUSINESS PASSPORT",
+                    tr("BUSINESS PASSPORT"),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = VendiePalette.EmeraldPrimary
@@ -65,7 +66,7 @@ fun PassportScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    "Private by default. Nothing in your Business Passport is shared without your explicit consent.",
+                    tr("Private by default. Nothing in your Business Passport is shared without your explicit consent."),
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = VendiePalette.EmeraldDark
@@ -84,7 +85,7 @@ fun PassportScreen(
                     modifier = Modifier.padding(VendieSpacing.Standard),
                     verticalArrangement = Arrangement.spacedBy(VendieSpacing.Sm)
                 ) {
-                    Text("Verification Status", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Verification Status"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     VerificationRow("Identity verification", p.identityVerification)
                     VerificationRow("Business activity verification", p.activityVerification)
                     Row(
@@ -92,9 +93,9 @@ fun PassportScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Performance indicators eligible", style = MaterialTheme.typography.bodyMedium)
+                        Text(tr("Performance indicators eligible"), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            if (p.performanceIndicatorEligible) "YES" else "NO",
+                            if (p.performanceIndicatorEligible) tr("YES") else tr("NO"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (p.performanceIndicatorEligible) VendiePalette.EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -115,7 +116,7 @@ fun PassportScreen(
                     modifier = Modifier.padding(VendieSpacing.Standard),
                     verticalArrangement = Arrangement.spacedBy(VendieSpacing.Sm)
                 ) {
-                    Text("Sharing & Consent", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Sharing & Consent"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     ConsentToggleRow("Share business location", p.consent.shareLocation, onToggleLocation)
                     ConsentToggleRow("Share operating history", p.consent.shareOperatingHistory, onToggleHistory)
                     ConsentToggleRow("Share performance indicators", p.consent.sharePerformanceIndicators, onTogglePerformance)
@@ -143,10 +144,10 @@ private fun VerificationRow(label: String, state: VerificationState) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(tr(label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Surface(shape = RoundedCornerShape(VendieRadius.Pill), color = bg) {
             Text(
-                state.name,
+                tr(state.name),
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                 style = MaterialTheme.typography.labelSmall,
                 color = fg,
@@ -163,7 +164,7 @@ private fun ConsentToggleRow(label: String, checked: Boolean, onCheckedChange: (
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(tr(label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
-}
+}

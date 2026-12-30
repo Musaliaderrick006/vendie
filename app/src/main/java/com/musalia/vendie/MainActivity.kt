@@ -7,10 +7,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import com.musalia.vendie.core.navigation.VendieNavHost
 import com.musalia.vendie.core.ui.VendieTheme
+import com.musalia.vendie.core.ui.loadLanguage
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        loadLanguage(this)
         setContent {
             VendieTheme {
                 Surface(color = MaterialTheme.colorScheme.background) {
@@ -19,4 +21,4 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-}
+}

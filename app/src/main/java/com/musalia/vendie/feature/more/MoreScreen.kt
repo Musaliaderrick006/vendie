@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.more
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,8 +64,8 @@ fun MoreScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("WORKSPACE", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
-                Text("Your account", style = MaterialTheme.typography.headlineMedium)
+                Text(tr("WORKSPACE"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
+                Text(tr("Your account"), style = MaterialTheme.typography.headlineMedium)
             }
         }
 
@@ -84,7 +85,7 @@ fun MoreScreen(
             }
         }
 
-        item { Text("Active Businesses", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp)) }
+        item { Text(tr("Active Businesses"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp)) }
         items(businesses, key = { it.id }) { business ->
             val isCurrent = business.id == activeBusiness?.id
             Card(
@@ -100,10 +101,10 @@ fun MoreScreen(
                     }
                     if (isCurrent) {
                         Surface(shape = RoundedCornerShape(999.dp), color = VendiePalette.EmeraldSoft) {
-                            Text("Active", modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = VendiePalette.EmeraldDark)
+                            Text(tr("Active"), modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = VendiePalette.EmeraldDark)
                         }
                     } else {
-                        OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = { onSelectBusiness(business.id) }) { Text("Switch") }
+                        OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = { onSelectBusiness(business.id) }) { Text(tr("Switch")) }
                     }
                 }
             }
@@ -111,8 +112,8 @@ fun MoreScreen(
 
         item {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Team & Roles", style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { showAddMemberDialog = true }) { Text("+ Add Member") }
+                Text(tr("Team & Roles"), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = { showAddMemberDialog = true }) { Text(tr("+ Add Member")) }
             }
         }
 
@@ -134,7 +135,7 @@ fun MoreScreen(
                         }
                         Surface(shape = RoundedCornerShape(999.dp), color = if (member.role == BusinessRole.OWNER) VendiePalette.AmberSoft else VendiePalette.EmeraldSoft) {
                             Text(
-                                member.role.name,
+                                tr(member.role.name),
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (member.role == BusinessRole.OWNER) VendiePalette.AmberAccent else VendiePalette.EmeraldDark
@@ -147,11 +148,11 @@ fun MoreScreen(
                                 FilterChip(
                                     selected = member.role == role,
                                     onClick = { if (member.role != role) onUpdateMemberRole(member, role) },
-                                    label = { Text(role.name) }
+                                    label = { Text(tr(role.name)) }
                                 )
                             }
                             TextButton(onClick = { onRemoveMember(member) }) {
-                                Text("Remove", color = VendiePalette.Danger)
+                                Text(tr("Remove"), color = VendiePalette.Danger)
                             }
                         }
                     }
@@ -162,10 +163,10 @@ fun MoreScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp)) {
                 Button(onClick = onAddBusiness, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp)) {
-                    Text("Add Another Business")
+                    Text(tr("Add Another Business"))
                 }
                 OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(14.dp)) {
-                    Text("Log Out")
+                    Text(tr("Log Out"))
                 }
             }
         }
@@ -176,22 +177,22 @@ fun MoreScreen(
         var selectedRole by remember { mutableStateOf(assignableRoles.first()) }
         AlertDialog(
             onDismissRequest = { showAddMemberDialog = false },
-            title = { Text("Add Team Member") },
+            title = { Text(tr("Add Team Member")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Add an existing local Vendie account by email.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedTextField(email, { email = it }, label = { Text("Member Email") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                    Text(tr("Add an existing local Vendie account by email."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(email, { email = it }, label = { Text(tr("Member Email")) }, singleLine = true, shape = RoundedCornerShape(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         assignableRoles.forEach { role ->
-                            FilterChip(selected = selectedRole == role, onClick = { selectedRole = role }, label = { Text(role.name) })
+                            FilterChip(selected = selectedRole == role, onClick = { selectedRole = role }, label = { Text(tr(role.name)) })
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(enabled = !teamUiState.isBusy, onClick = { onAddMember(email, selectedRole) { showAddMemberDialog = false } }) { Text("Add") }
+                TextButton(enabled = !teamUiState.isBusy, onClick = { onAddMember(email, selectedRole) { showAddMemberDialog = false } }) { Text(tr("Add")) }
             },
-            dismissButton = { TextButton(onClick = { showAddMemberDialog = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showAddMemberDialog = false }) { Text(tr("Cancel")) } }
         )
     }
 }
@@ -204,8 +205,8 @@ private fun StatusBanner(message: String, isError: Boolean, onDismiss: () -> Uni
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(message, color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onDismiss) { Text(if (isError) "Dismiss" else "OK") }
+            Text(tr(message), color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onDismiss) { Text(if (isError) tr("Dismiss") else tr("OK")) }
         }
     }
-}
+}

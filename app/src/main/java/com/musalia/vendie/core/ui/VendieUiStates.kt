@@ -1,5 +1,6 @@
 package com.musalia.vendie.core.ui
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,12 +33,12 @@ fun VendieOfflineBanner(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Offline-first mode active",
+                text = tr("Offline-first mode active"),
                 style = MaterialTheme.typography.bodySmall,
                 color = VendiePalette.EmeraldDark
             )
             Text(
-                text = "$pendingSyncCount queued",
+                text = tr("{0} queued", pendingSyncCount),
                 style = MaterialTheme.typography.labelMedium,
                 color = VendiePalette.EmeraldDark
             )
@@ -88,4 +89,4 @@ fun VendieEmptyState(
             }
         }
     }
-}
+}

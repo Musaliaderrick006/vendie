@@ -1,5 +1,6 @@
 package com.musalia.vendie.core.navigation
 
+import com.musalia.vendie.core.common.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,10 +69,10 @@ fun VendieSubHub(
         topBar = {
             if (hubState.canGoBack) {
                 TopAppBar(
-                    title = { Text(hubState.currentRoute.title) },
+                    title = { Text(tr(hubState.currentRoute.title)) },
                     navigationIcon = {
                         TextButton(onClick = onBack) {
-                            Text("Back")
+                            Text(tr("Back"))
                         }
                     }
                 )

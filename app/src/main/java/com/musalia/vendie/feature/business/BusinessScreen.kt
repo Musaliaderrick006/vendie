@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.business
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -71,15 +72,15 @@ fun BusinessScreen(
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("CATALOG & STOCK", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
+                    Text(tr("CATALOG & STOCK"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
                     Text(businessName, style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "${uiState.items.size} items • $lowStockCount low stock",
+                        tr("{0} items • {1} low stock", uiState.items.size, lowStockCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (lowStockCount > 0) VendiePalette.Danger else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Button(onClick = { showAddDialog = true }, shape = RoundedCornerShape(12.dp)) { Text("+ Item") }
+                Button(onClick = { showAddDialog = true }, shape = RoundedCornerShape(12.dp)) { Text(tr("+ Item")) }
             }
         }
 
@@ -94,8 +95,8 @@ fun BusinessScreen(
             item {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("No items yet", style = MaterialTheme.typography.titleMedium)
-                        Text("Tap + Item to add products or services for $businessName.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("No items yet"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Tap + Item to add products or services for {0}.", businessName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -117,7 +118,7 @@ fun BusinessScreen(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(item.name, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Cost: ${formatMoney(item.costPriceCents, currencyCode)}" + (item.sku?.let { " • SKU: $it" } ?: ""),
+                                tr("Cost: {0}", formatMoney(item.costPriceCents, currencyCode)) + (item.sku?.let { " • SKU: $it" } ?: ""),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -130,9 +131,9 @@ fun BusinessScreen(
                     ) {
                         Text(
                             when {
-                                item.isService -> "Service"
-                                item.isLowStock -> "${item.quantityOnHand} ${item.unitLabel} • Low"
-                                else -> "${item.quantityOnHand} ${item.unitLabel} in stock"
+                                item.isService -> tr("Service")
+                                item.isLowStock -> tr("{0} {1} • Low", item.quantityOnHand, item.unitLabel)
+                                else -> tr("{0} {1} in stock", item.quantityOnHand, item.unitLabel)
                             },
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.bodySmall,
@@ -142,14 +143,14 @@ fun BusinessScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = {
                             onDismissMessages(); editTarget = item
-                        }) { Text("Edit") }
+                        }) { Text(tr("Edit")) }
                         if (!item.isService) {
                             OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = {
                                 adjustQty = "1"; adjustNote = ""; adjustTarget = item to StockMovementType.RESTOCK
-                            }) { Text("Add stock") }
+                            }) { Text(tr("Add stock")) }
                             OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = {
                                 adjustQty = "1"; adjustNote = ""; adjustTarget = item to StockMovementType.WASTAGE
-                            }) { Text("Remove") }
+                            }) { Text(tr("Remove")) }
                         }
                     }
                 }
@@ -157,14 +158,14 @@ fun BusinessScreen(
         }
 
         if (uiState.movements.isNotEmpty()) {
-            item { Text("Recent Stock Movements", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp)) }
+            item { Text(tr("Recent Stock Movements"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp)) }
             item {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         uiState.movements.take(10).forEach { mv ->
                             val sign = if (mv.quantityDelta >= 0) "+" else ""
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text((uiState.items.firstOrNull { it.id == mv.itemId }?.name ?: "Removed item") + " • " + mv.type.name.replace('_', ' ') + (mv.note?.let { " • $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                Text((uiState.items.firstOrNull { it.id == mv.itemId }?.name ?: tr("Removed item")) + " • " + tr(mv.type.name.replace('_', ' ')) + (mv.note?.let { " • ${tr(it)}" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                                 Text("$sign${mv.quantityDelta}", style = MaterialTheme.typography.labelLarge, color = if (mv.quantityDelta >= 0) VendiePalette.EmeraldPrimary else VendiePalette.Danger)
                             }
                         }
@@ -204,7 +205,7 @@ fun BusinessScreen(
         val adding = type == StockMovementType.RESTOCK
         AlertDialog(
             onDismissRequest = { adjustTarget = null },
-            title = { Text("${if (adding) "Add stock to" else "Remove stock from"} ${item.name}") },
+            title = { Text(tr(if (adding) "Add stock to {0}" else "Remove stock from {0}", item.name)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (!adding) {
@@ -212,17 +213,17 @@ fun BusinessScreen(
                             FilterChip(
                                 selected = type == StockMovementType.WASTAGE,
                                 onClick = { adjustTarget = item to StockMovementType.WASTAGE },
-                                label = { Text("Damaged") }
+                                label = { Text(tr("Damaged")) }
                             )
                             FilterChip(
                                 selected = type == StockMovementType.ADJUSTMENT,
                                 onClick = { adjustTarget = item to StockMovementType.ADJUSTMENT },
-                                label = { Text("Count correction") }
+                                label = { Text(tr("Count correction")) }
                             )
                         }
-                        Text("To sell an item, use Record Sale.", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("To sell an item, use Record Sale."), style = MaterialTheme.typography.bodySmall)
                     }
-                    ItemField(adjustQty, { adjustQty = it }, "Quantity (${item.unitLabel})", KeyboardType.Decimal)
+                    ItemField(adjustQty, { adjustQty = it }, tr("Quantity ({0})", item.unitLabel), KeyboardType.Decimal)
                     ItemField(adjustNote, { adjustNote = it }, "Note (optional)")
                 }
             },
@@ -231,9 +232,9 @@ fun BusinessScreen(
                     val quantity = if (type == StockMovementType.ADJUSTMENT) "-${adjustQty.trim()}" else adjustQty
                     onAdjustStock(item.id, type, quantity, adjustNote.ifBlank { null })
                     adjustTarget = null
-                }) { Text("Save") }
+                }) { Text(tr("Save")) }
             },
-            dismissButton = { TextButton(onClick = { adjustTarget = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { adjustTarget = null }) { Text(tr("Cancel")) } }
         )
     }
 }
@@ -260,19 +261,19 @@ private fun ItemDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "New item" else "Edit item") },
+        title = { Text(if (existing == null) tr("New item") else tr("Edit item")) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !isService, onClick = { isService = false }, label = { Text("Product") })
-                    FilterChip(selected = isService, onClick = { isService = true }, label = { Text("Service") })
+                    FilterChip(selected = !isService, onClick = { isService = false }, label = { Text(tr("Product")) })
+                    FilterChip(selected = isService, onClick = { isService = true }, label = { Text(tr("Service")) })
                 }
                 ItemField(name, { name = it }, "Name")
-                ItemField(sell, { sell = it }, "Selling price ($currencyCode)", KeyboardType.Decimal)
-                ItemField(cost, { cost = it }, "Cost price ($currencyCode, optional)", KeyboardType.Decimal)
+                ItemField(sell, { sell = it }, tr("Selling price ({0})", currencyCode), KeyboardType.Decimal)
+                ItemField(cost, { cost = it }, tr("Cost price ({0}, optional)", currencyCode), KeyboardType.Decimal)
                 if (!isService) {
                     ItemField(unit, { unit = it }, "Unit (pcs, pack, kg)")
                     if (existing == null) ItemField(qty, { qty = it }, "Opening stock", KeyboardType.Decimal)
@@ -281,10 +282,10 @@ private fun ItemDialog(
                 if (existing == null) ItemField(sku, { sku = it }, "SKU (optional)")
                 if (onArchive != null) {
                     TextButton(onClick = { if (confirmRemove) onArchive() else confirmRemove = true }) {
-                        Text(if (confirmRemove) "Tap again to remove" else "Remove item", color = VendiePalette.Danger)
+                        Text(if (confirmRemove) tr("Tap again to remove") else tr("Remove item"), color = VendiePalette.Danger)
                     }
                 }
-                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
+                errorMessage?.let { Text(tr(it), color = VendiePalette.Danger) }
             }
         },
         confirmButton = {
@@ -298,9 +299,9 @@ private fun ItemDialog(
                     if (isService) "0" else qty,
                     if (isService) "0" else low
                 )
-            }) { Text("Save") }
+            }) { Text(tr("Save")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } }
     )
 }
 
@@ -314,7 +315,7 @@ private fun ItemField(
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
+        label = { Text(tr(label)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         shape = RoundedCornerShape(12.dp),
@@ -330,11 +331,11 @@ private fun StatusBanner(message: String, isError: Boolean, onDismiss: () -> Uni
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(message, color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onDismiss) { Text(if (isError) "Dismiss" else "OK") }
+            Text(tr(message), color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onDismiss) { Text(if (isError) tr("Dismiss") else tr("OK")) }
         }
     }
 }
 
 private fun formatMoney(cents: Long, currencyCode: String): String =
-    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)
+    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)

@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.business
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -67,11 +68,11 @@ fun WorkItemsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("ORDERS & JOBS", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
+                    Text(tr("ORDERS & JOBS"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
                     Text(businessName, style = MaterialTheme.typography.headlineMedium)
                 }
                 Button(onClick = { showAddDialog = true }, shape = RoundedCornerShape(12.dp)) {
-                    Text("+ New")
+                    Text(tr("+ New"))
                 }
             }
         }
@@ -81,10 +82,10 @@ fun WorkItemsScreen(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(selected = uiState.selectedKind == null, onClick = { onSelectKind(null) }, label = { Text("All (${uiState.items.size})") })
-                FilterChip(selected = uiState.selectedKind == WorkItemKind.ORDER, onClick = { onSelectKind(WorkItemKind.ORDER) }, label = { Text("Orders") })
-                FilterChip(selected = uiState.selectedKind == WorkItemKind.JOB, onClick = { onSelectKind(WorkItemKind.JOB) }, label = { Text("Jobs") })
-                FilterChip(selected = uiState.selectedKind == WorkItemKind.APPOINTMENT, onClick = { onSelectKind(WorkItemKind.APPOINTMENT) }, label = { Text("Appointments") })
+                FilterChip(selected = uiState.selectedKind == null, onClick = { onSelectKind(null) }, label = { Text(tr("All ({0})", uiState.items.size)) })
+                FilterChip(selected = uiState.selectedKind == WorkItemKind.ORDER, onClick = { onSelectKind(WorkItemKind.ORDER) }, label = { Text(tr("Orders")) })
+                FilterChip(selected = uiState.selectedKind == WorkItemKind.JOB, onClick = { onSelectKind(WorkItemKind.JOB) }, label = { Text(tr("Jobs")) })
+                FilterChip(selected = uiState.selectedKind == WorkItemKind.APPOINTMENT, onClick = { onSelectKind(WorkItemKind.APPOINTMENT) }, label = { Text(tr("Appointments")) })
             }
         }
 
@@ -96,8 +97,8 @@ fun WorkItemsScreen(
             item {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("No work items yet", style = MaterialTheme.typography.titleMedium)
-                        Text("Track customer orders, repair jobs, or salon appointments for $businessName.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("No work items yet"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Track customer orders, repair jobs, or salon appointments for {0}.", businessName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -116,15 +117,15 @@ fun WorkItemsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("${item.kind.name} · ${item.status.name.replace('_', ' ')}", style = MaterialTheme.typography.labelSmall, color = VendiePalette.AmberAccent, fontWeight = FontWeight.Bold)
+                            Text("${tr(item.kind.name)} · ${tr(item.status.name.replace('_', ' '))}", style = MaterialTheme.typography.labelSmall, color = VendiePalette.AmberAccent, fontWeight = FontWeight.Bold)
                             Text(item.title, style = MaterialTheme.typography.titleMedium)
                             item.customerName?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = VendiePalette.EmeraldPrimary) }
                             item.estimatedAmountCents?.let { Text(MoneyText.format(it, currencyCode), style = MaterialTheme.typography.bodySmall) }
                             item.scheduledAtEpochMs?.let {
-                                Text("Due ${DateFormat.getDateInstance().format(Date(it))}", style = MaterialTheme.typography.bodySmall)
+                                Text(tr("Due {0}", DateFormat.getDateInstance().format(Date(it))), style = MaterialTheme.typography.bodySmall)
                             }
                             if (actionText != null) {
-                                TextButton(onClick = { onCancelItem(item.id) }) { Text("Cancel", color = VendiePalette.Danger) }
+                                TextButton(onClick = { onCancelItem(item.id) }) { Text(tr("Cancel"), color = VendiePalette.Danger) }
                             }
                         }
                         if (actionText != null) {
@@ -159,18 +160,18 @@ private fun AddWorkItemDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Work Item") },
+        title = { Text(tr("New Work Item")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     WorkItemKind.entries.forEach { kind ->
-                        FilterChip(selected = selectedKind == kind, onClick = { selectedKind = kind }, label = { Text(kind.name.lowercase().replaceFirstChar { it.uppercase() }) })
+                        FilterChip(selected = selectedKind == kind, onClick = { selectedKind = kind }, label = { Text(tr(kind.name.lowercase().replaceFirstChar { it.uppercase() })) })
                     }
                 }
-                OutlinedTextField(title, { title = it }, label = { Text("Title *") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(customer, { customer = it }, label = { Text("Customer (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(amountText, { amountText = it }, label = { Text("Estimate (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(daysText, { daysText = it }, label = { Text("Due in how many days? (0 = today)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(title, { title = it }, label = { Text(tr("Title *")) }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(customer, { customer = it }, label = { Text(tr("Customer (optional)")) }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(amountText, { amountText = it }, label = { Text(tr("Estimate (optional)")) }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(daysText, { daysText = it }, label = { Text(tr("Due in how many days? (0 = today)")) }, singleLine = true, shape = RoundedCornerShape(12.dp))
             }
         },
         confirmButton = {
@@ -179,9 +180,9 @@ private fun AddWorkItemDialog(
                 val dueAt = daysText.trim().toIntOrNull()?.takeIf { it in 0..3650 }
                     ?.let { System.currentTimeMillis() + it * 86_400_000L }
                 onSubmit(selectedKind, title, customer.ifBlank { null }, cents, dueAt)
-            }) { Text("Save") }
+            }) { Text(tr("Save")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } }
     )
 }
 
@@ -193,8 +194,8 @@ private fun WorkBanner(message: String, isError: Boolean, onDismiss: () -> Unit)
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(message, color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onDismiss) { Text(if (isError) "Dismiss" else "OK") }
+            Text(tr(message), color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onDismiss) { Text(if (isError) tr("Dismiss") else tr("OK")) }
         }
     }
-}
+}

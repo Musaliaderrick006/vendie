@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.onboarding
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,10 +49,10 @@ fun CreateBusinessScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("ONBOARDING", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
-            Text("Set up your business", style = MaterialTheme.typography.headlineMedium)
+            Text(tr("ONBOARDING"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
+            Text(tr("Set up your business"), style = MaterialTheme.typography.headlineMedium)
             Text(
-                "Every catalog item, sale, expense, and credit balance stays strictly scoped to this business.",
+                tr("Every catalog item, sale, expense, and credit balance stays strictly scoped to this business."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -65,26 +66,26 @@ fun CreateBusinessScreen(
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     uiState.errorMessage?.let {
                         Surface(shape = RoundedCornerShape(12.dp), color = VendiePalette.DangerSoft, modifier = Modifier.fillMaxWidth()) {
-                            Text(it, modifier = Modifier.padding(12.dp), color = VendiePalette.Danger, style = MaterialTheme.typography.bodySmall)
+                            Text(tr(it), modifier = Modifier.padding(12.dp), color = VendiePalette.Danger, style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    OutlinedTextField(name, { name = it }, label = { Text("Business Name") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(category, { category = it }, label = { Text("Category") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(country, { country = it }, label = { Text("Country") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(currencyCode, { currencyCode = it }, label = { Text("Currency Code") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(locationLabel, { locationLabel = it }, label = { Text("Location / Market (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(description, { description = it }, label = { Text("Description (optional)") }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(name, { name = it }, label = { Text(tr("Business Name")) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(category, { category = it }, label = { Text(tr("Category")) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(country, { country = it }, label = { Text(tr("Country")) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(currencyCode, { currencyCode = it }, label = { Text(tr("Currency Code")) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(locationLabel, { locationLabel = it }, label = { Text(tr("Location / Market (optional)")) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(description, { description = it }, label = { Text(tr("Description (optional)")) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
                     Button(
                         onClick = { onCreate(name, category, description.ifBlank { null }, country, currencyCode, locationLabel.ifBlank { null }) },
                         enabled = !uiState.isSaving,
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                         shape = RoundedCornerShape(14.dp)
-                    ) { Text(if (uiState.isSaving) "Saving..." else "Create Business") }
+                    ) { Text(if (uiState.isSaving) tr("Saving...") else tr("Create Business")) }
                     if (onCancel != null) {
-                        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(14.dp)) { Text("Cancel") }
+                        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(14.dp)) { Text(tr("Cancel")) }
                     }
                 }
             }
         }
     }
-}
+}

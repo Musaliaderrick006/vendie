@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.settings
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,7 @@ fun MoreSettingsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(VendieSpacing.Xs)) {
                 Text(
-                    "MORE & SETTINGS",
+                    tr("MORE & SETTINGS"),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = VendiePalette.EmeraldPrimary
@@ -62,7 +63,7 @@ fun MoreSettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    if (pendingSyncCount > 0) "$pendingSyncCount change(s) queued for sync" else "All local records saved offline",
+                    if (pendingSyncCount > 0) tr("{0} change(s) queued for sync", pendingSyncCount) else tr("All local records saved offline"),
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (pendingSyncCount > 0) VendiePalette.AmberAccent else VendiePalette.EmeraldDark,
@@ -107,9 +108,9 @@ private fun SettingsRow(title: String, subtitle: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(tr(subtitle), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(">", style = MaterialTheme.typography.titleMedium, color = VendiePalette.EmeraldPrimary)
     }
-}
+}

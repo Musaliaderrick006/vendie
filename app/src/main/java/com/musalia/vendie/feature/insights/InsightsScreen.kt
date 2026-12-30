@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.insights
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,16 +71,16 @@ fun InsightsScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("ANALYTICS", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
-                Text("Insights • $businessName", style = MaterialTheme.typography.headlineMedium)
-                Text("${report.entryCount} records in this period", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("ANALYTICS"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
+                Text(tr("Insights • {0}", businessName), style = MaterialTheme.typography.headlineMedium)
+                Text(tr("{0} records in this period", report.entryCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ReportRange.entries.forEach { option ->
-                    FilterChip(selected = range == option, onClick = { range = option }, label = { Text(option.label) })
+                    FilterChip(selected = range == option, onClick = { range = option }, label = { Text(tr(option.label)) })
                 }
             }
         }
@@ -104,8 +105,8 @@ fun InsightsScreen(
                 HorizontalDivider(color = VendiePalette.OutlineSoft)
                 MetricRow("Estimated profit", formatMoney(report.estimatedProfitCents, currencyCode), emphasize = true)
                 Text(
-                    "An estimate using each item's current cost price. Do not record stock purchases as expenses too, or they are counted twice." +
-                        if (report.uncostedSalesCents > 0L) " ${formatMoney(report.uncostedSalesCents, currencyCode)} of sales have no cost price, so profit may look too high." else "",
+                    tr("An estimate using each item's current cost price. Do not record stock purchases as expenses too, or they are counted twice.") +
+                        if (report.uncostedSalesCents > 0L) tr(" {0} of sales have no cost price, so profit may look too high.", formatMoney(report.uncostedSalesCents, currencyCode)) else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -138,10 +139,10 @@ fun InsightsScreen(
                     breakdownRows.forEach { (method, amount) ->
                         MetricRow(
                             when (method) {
-                                PaymentMethod.CASH -> "Cash"
+                                PaymentMethod.CASH -> tr("Cash")
                                 PaymentMethod.MOBILE_MONEY -> "M-Pesa"
-                                PaymentMethod.BANK_TRANSFER -> "Bank"
-                                PaymentMethod.CREDIT -> "On credit"
+                                PaymentMethod.BANK_TRANSFER -> tr("Bank")
+                                PaymentMethod.CREDIT -> tr("On credit")
                             },
                             formatMoney(amount, currencyCode)
                         )
@@ -153,7 +154,7 @@ fun InsightsScreen(
         item {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(1.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Inventory Valuation", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Inventory Valuation"), style = MaterialTheme.typography.titleMedium)
                     MetricRow("Cost Value", formatMoney(summary.inventoryCostValueCents, currencyCode))
                     MetricRow("Retail Value", formatMoney(summary.inventoryRetailValueCents, currencyCode))
                     HorizontalDivider(color = VendiePalette.OutlineSoft)
@@ -172,7 +173,7 @@ fun InsightsScreen(
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text(if (copiedNotice) "CSV Copied to Clipboard" else "Copy Ledger CSV Summary")
+                Text(if (copiedNotice) tr("CSV Copied to Clipboard") else tr("Copy Ledger CSV Summary"))
             }
         }
     }
@@ -187,7 +188,7 @@ private fun ReportCard(title: String, content: @Composable ColumnScope.() -> Uni
         elevation = CardDefaults.cardElevation(1.dp)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(tr(title), style = MaterialTheme.typography.titleMedium)
             content()
         }
     }
@@ -196,10 +197,10 @@ private fun ReportCard(title: String, content: @Composable ColumnScope.() -> Uni
 @Composable
 private fun MetricRow(label: String, value: String, emphasize: Boolean = false) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = if (emphasize) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (emphasize) FontWeight.SemiBold else FontWeight.Normal)
+        Text(tr(label), style = MaterialTheme.typography.bodyMedium, color = if (emphasize) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (emphasize) FontWeight.SemiBold else FontWeight.Normal)
         Text(value, style = MaterialTheme.typography.titleSmall, color = if (emphasize) VendiePalette.EmeraldPrimary else MaterialTheme.colorScheme.onSurface)
     }
 }
 
 private fun formatMoney(cents: Long, currencyCode: String): String =
-    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)
+    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)

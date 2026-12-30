@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.activity
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -87,8 +88,8 @@ fun ActivityScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column {
-                    Text("SALES & LEDGER", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
-                    Text("Activity • $businessName", style = MaterialTheme.typography.headlineMedium)
+                    Text(tr("SALES & LEDGER"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
+                    Text(tr("Activity • {0}", businessName), style = MaterialTheme.typography.headlineMedium)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
@@ -96,12 +97,12 @@ fun ActivityScreen(
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = VendiePalette.EmeraldPrimary)
-                    ) { Text("+ Record Sale") }
+                    ) { Text(tr("+ Record Sale")) }
                     OutlinedButton(
                         onClick = { showExpenseDialog = true },
                         modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp)
-                    ) { Text("+ Expense") }
+                    ) { Text(tr("+ Expense")) }
                 }
             }
         }
@@ -112,10 +113,10 @@ fun ActivityScreen(
         if (openCreditTotal > 0L || uiState.creditAccounts.isNotEmpty()) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Credit Accounts", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Credit Accounts"), style = MaterialTheme.typography.titleMedium)
                     Surface(shape = RoundedCornerShape(999.dp), color = VendiePalette.AmberSoft) {
                         Text(
-                            "${formatLedgerMoney(openCreditTotal, currencyCode)} open",
+                            tr("{0} open", formatLedgerMoney(openCreditTotal, currencyCode)),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = VendiePalette.AmberAccent
@@ -134,27 +135,27 @@ fun ActivityScreen(
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(acct.customerName, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Balance: ${formatLedgerMoney(acct.balanceRemainingCents, currencyCode)} • ${acct.status.name}",
+                                tr("Balance: {0} • {1}", formatLedgerMoney(acct.balanceRemainingCents, currencyCode), tr(acct.status.name)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         if (acct.balanceRemainingCents > 0L) {
-                            OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = { repayTarget = acct }) { Text("Settle") }
+                            OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = { repayTarget = acct }) { Text(tr("Settle")) }
                         }
                     }
                 }
             }
         }
 
-        item { Text("Recent Ledger", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp)) }
+        item { Text(tr("Recent Ledger"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp)) }
 
         if (uiState.entries.isEmpty()) {
             item {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("No transactions yet", style = MaterialTheme.typography.titleMedium)
-                        Text("Record a sale or expense above to start tracking cashflow for $businessName.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("No transactions yet"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Record a sale or expense above to start tracking cashflow for {0}.", businessName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -175,11 +176,11 @@ fun ActivityScreen(
             ) {
                 Row(Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(entry.type.name.replace('_', ' '), style = MaterialTheme.typography.titleSmall)
+                        Text(tr(entry.type.name.replace('_', ' ')), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            entry.paymentMethod.name.replace('_', ' ') +
+                            tr(entry.paymentMethod.name.replace('_', ' ')) +
                                 (entry.customerName?.let { " • $it" } ?: "") +
-                                (LedgerReversal.displayNote(entry.note)?.let { " • $it" } ?: ""),
+                                (LedgerReversal.displayNote(entry.note)?.let { " • ${tr(it)}" } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -194,7 +195,7 @@ fun ActivityScreen(
                     TextButton(
                         onClick = { onDismissMessages(); adjustTarget = entry },
                         modifier = Modifier.padding(horizontal = 8.dp)
-                    ) { Text("Cancel") }
+                    ) { Text(tr("Cancel")) }
                 }
             }
         }
@@ -270,7 +271,7 @@ private fun RecordSaleDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Record Sale") },
+        title = { Text(tr("Record Sale")) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -281,7 +282,7 @@ private fun RecordSaleDialog(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        FilterChip(selected = selectedItem == null, onClick = { selectedItem = null }, label = { Text("No Stock") })
+                        FilterChip(selected = selectedItem == null, onClick = { selectedItem = null }, label = { Text(tr("No Stock")) })
                         catalogItems.forEach { item ->
                             FilterChip(
                                 selected = selectedItem?.id == item.id,
@@ -294,28 +295,28 @@ private fun RecordSaleDialog(
                         SaleField(quantity, { quantity = it; priceFor(selectedItem, it) }, "Quantity", KeyboardType.Decimal)
                     }
                 }
-                SaleField(total, { total = it }, "Sale total ($currencyCode)", KeyboardType.Decimal)
-                Text("Amount paid now", style = MaterialTheme.typography.titleSmall)
+                SaleField(total, { total = it }, tr("Sale total ({0})", currencyCode), KeyboardType.Decimal)
+                Text(tr("Amount paid now"), style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = { cash = total; mpesa = ""; bank = "" }) { Text("All cash") }
-                    OutlinedButton(onClick = { mpesa = total; cash = ""; bank = "" }) { Text("All M-Pesa") }
+                    OutlinedButton(onClick = { cash = total; mpesa = ""; bank = "" }) { Text(tr("All cash")) }
+                    OutlinedButton(onClick = { mpesa = total; cash = ""; bank = "" }) { Text(tr("All M-Pesa")) }
                 }
-                SaleField(cash, { cash = it }, "Cash", KeyboardType.Decimal)
+                SaleField(cash, { cash = it }, tr("Cash"), KeyboardType.Decimal)
                 SaleField(mpesa, { mpesa = it }, "M-Pesa (recorded manually)", KeyboardType.Decimal)
                 if (mpesa.isNotBlank()) {
                     SaleField(reference, { reference = it }, "M-Pesa reference (optional)", KeyboardType.Text)
                 }
-                SaleField(bank, { bank = it }, "Bank", KeyboardType.Decimal)
+                SaleField(bank, { bank = it }, tr("Bank"), KeyboardType.Decimal)
                 if (unpaidCents > 0L) {
-                    Text("Unpaid (Madeni): ${MoneyText.format(unpaidCents, currencyCode)}", color = VendiePalette.AmberAccent)
+                    Text(tr("Unpaid (Madeni): {0}", MoneyText.format(unpaidCents, currencyCode)), color = VendiePalette.AmberAccent)
                     SaleField(customer, { customer = it }, "Customer name *", KeyboardType.Text)
                     SaleField(phone, { phone = it }, "Phone (optional)", KeyboardType.Phone)
                 }
                 if (changeCents > 0L) {
-                    Text("Change to give: ${MoneyText.format(changeCents, currencyCode)}")
+                    Text(tr("Change to give: {0}", MoneyText.format(changeCents, currencyCode)))
                 }
-                SaleField(note, { note = it }, "Note (optional)", KeyboardType.Text)
-                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
+                SaleField(note, { note = it }, tr("Note (optional)"), KeyboardType.Text)
+                errorMessage?.let { Text(tr(it), color = VendiePalette.Danger) }
             }
         },
         confirmButton = {
@@ -334,9 +335,9 @@ private fun RecordSaleDialog(
                         note = note
                     )
                 )
-            }) { Text("Save") }
+            }) { Text(tr("Save")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } }
     )
 }
 
@@ -345,7 +346,7 @@ private fun SaleField(value: String, onChange: (String) -> Unit, label: String, 
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
+        label = { Text(tr(label)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         shape = RoundedCornerShape(12.dp),
@@ -366,10 +367,10 @@ private fun RecordExpenseDialog(
     var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Record Expense") },
+        title = { Text(tr("Record Expense")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(amount, { amount = it }, label = { Text("Amount ($currencyCode)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(amount, { amount = it }, label = { Text(tr("Amount ({0})", currencyCode)) }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(PaymentMethod.CASH, PaymentMethod.MOBILE_MONEY, PaymentMethod.BANK_TRANSFER).forEach { pm ->
                         FilterChip(
@@ -379,20 +380,20 @@ private fun RecordExpenseDialog(
                                 Text(
                                     when (pm) {
                                         PaymentMethod.MOBILE_MONEY -> "M-Pesa"
-                                        PaymentMethod.BANK_TRANSFER -> "Bank"
-                                        else -> "Cash"
+                                        PaymentMethod.BANK_TRANSFER -> tr("Bank")
+                                        else -> tr("Cash")
                                     }
                                 )
                             }
                         )
                     }
                 }
-                OutlinedTextField(note, { note = it }, label = { Text("Note (e.g., rent, packaging)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
+                OutlinedTextField(note, { note = it }, label = { Text(tr("Note (e.g., rent, packaging)")) }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                errorMessage?.let { Text(tr(it), color = VendiePalette.Danger) }
             }
         },
-        confirmButton = { TextButton(enabled = !isSaving, onClick = { onSubmit(amount, method, note.ifBlank { null }) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = { TextButton(enabled = !isSaving, onClick = { onSubmit(amount, method, note.ifBlank { null }) }) { Text(tr("Save")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } }
     )
 }
 
@@ -410,26 +411,26 @@ private fun RepayCreditDialog(
     var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Settle ${account.customerName}") },
+        title = { Text(tr("Settle {0}", account.customerName)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Open balance: ${formatLedgerMoney(account.balanceRemainingCents, currencyCode)}")
-                OutlinedTextField(amount, { amount = it }, label = { Text("Payment ($currencyCode)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                Text(tr("Open balance: {0}", formatLedgerMoney(account.balanceRemainingCents, currencyCode)))
+                OutlinedTextField(amount, { amount = it }, label = { Text(tr("Payment ({0})", currencyCode)) }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(PaymentMethod.CASH, PaymentMethod.MOBILE_MONEY).forEach { pm ->
                         FilterChip(
                             selected = method == pm,
                             onClick = { method = pm },
-                            label = { Text(if (pm == PaymentMethod.MOBILE_MONEY) "M-Money" else "Cash") }
+                            label = { Text(if (pm == PaymentMethod.MOBILE_MONEY) "M-Pesa" else tr("Cash")) }
                         )
                     }
                 }
-                OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
+                OutlinedTextField(note, { note = it }, label = { Text(tr("Note (optional)")) }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                errorMessage?.let { Text(tr(it), color = VendiePalette.Danger) }
             }
         },
-        confirmButton = { TextButton(enabled = !isSaving, onClick = { onSubmit(amount, method, note.ifBlank { null }) }) { Text("Apply") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = { TextButton(enabled = !isSaving, onClick = { onSubmit(amount, method, note.ifBlank { null }) }) { Text(tr("Apply")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } }
     )
 }
 
@@ -441,8 +442,8 @@ private fun StatusBanner(message: String, isError: Boolean, onDismiss: () -> Uni
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(message, color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onDismiss) { Text(if (isError) "Dismiss" else "OK") }
+            Text(tr(message), color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onDismiss) { Text(if (isError) tr("Dismiss") else tr("OK")) }
         }
     }
 }
@@ -459,18 +460,18 @@ private fun CancelEntryDialog(
     var reason by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isSale) "Cancel this sale?" else "Cancel this expense?") },
+        title = { Text(if (isSale) tr("Cancel this sale?") else tr("Cancel this expense?")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("$amountText will be reversed. The original stays in your history.")
+                Text(tr("{0} will be reversed. The original stays in your history.", amountText))
                 SaleField(reason, { reason = it }, "Reason *", KeyboardType.Text)
-                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
+                errorMessage?.let { Text(tr(it), color = VendiePalette.Danger) }
             }
         },
         confirmButton = {
-            TextButton(enabled = !isSaving && reason.isNotBlank(), onClick = { onSubmit(reason) }) { Text("Cancel it") }
+            TextButton(enabled = !isSaving && reason.isNotBlank(), onClick = { onSubmit(reason) }) { Text(tr("Cancel it")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep it") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Keep it")) } }
     )
 }
 

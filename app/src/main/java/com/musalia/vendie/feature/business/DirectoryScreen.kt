@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.business
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,7 +72,7 @@ fun DirectoryScreen(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "DIRECTORY",
+                        tr("DIRECTORY"),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = VendiePalette.EmeraldPrimary
@@ -83,7 +84,7 @@ fun DirectoryScreen(
                     shape = RoundedCornerShape(VendieRadius.Input)
                 ) {
                     Text(
-                        if (uiState.activeTab == DirectoryTab.CUSTOMERS) "+ Customer" else "+ Supplier"
+                        if (uiState.activeTab == DirectoryTab.CUSTOMERS) tr("+ Customer") else tr("+ Supplier")
                     )
                 }
             }
@@ -94,12 +95,12 @@ fun DirectoryScreen(
                 FilterChip(
                     selected = uiState.activeTab == DirectoryTab.CUSTOMERS,
                     onClick = { onSelectTab(DirectoryTab.CUSTOMERS) },
-                    label = { Text("Customers (${uiState.customers.size})") }
+                    label = { Text(tr("Customers ({0})", uiState.customers.size)) }
                 )
                 FilterChip(
                     selected = uiState.activeTab == DirectoryTab.SUPPLIERS,
                     onClick = { onSelectTab(DirectoryTab.SUPPLIERS) },
-                    label = { Text("Suppliers (${uiState.suppliers.size})") }
+                    label = { Text(tr("Suppliers ({0})", uiState.suppliers.size)) }
                 )
             }
         }
@@ -116,8 +117,8 @@ fun DirectoryScreen(
                 if (uiState.customers.isEmpty()) {
                     item {
                         DirectoryEmptyCard(
-                            title = "No customers yet",
-                            body = "Add repeat buyers or credit (Madeni) accounts for $businessName."
+                            title = tr("No customers yet"),
+                            body = tr("Add repeat buyers or credit (Madeni) accounts for {0}.", businessName)
                         )
                     }
                 } else {
@@ -135,7 +136,7 @@ fun DirectoryScreen(
                                 Text(customer.name, style = MaterialTheme.typography.titleMedium)
                                 val owed = debtByName[customer.name.lowercase()] ?: 0L
                                 if (owed > 0L) {
-                                    Text("Owes ${MoneyText.format(owed, currencyCode)}", color = VendiePalette.Danger)
+                                    Text(tr("Owes {0}", MoneyText.format(owed, currencyCode)), color = VendiePalette.Danger)
                                 }
                                 customer.phone?.let {
                                     Text(it, style = MaterialTheme.typography.bodySmall, color = VendiePalette.EmeraldPrimary)
@@ -143,7 +144,7 @@ fun DirectoryScreen(
                                 customer.notes?.let {
                                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                TextButton(onClick = { onDismissMessages(); editCustomer = customer }) { Text("Edit") }
+                                TextButton(onClick = { onDismissMessages(); editCustomer = customer }) { Text(tr("Edit")) }
                             }
                         }
                     }
@@ -154,8 +155,8 @@ fun DirectoryScreen(
                 if (uiState.suppliers.isEmpty()) {
                     item {
                         DirectoryEmptyCard(
-                            title = "No suppliers yet",
-                            body = "Track wholesalers, distributors, and stock vendors for $businessName."
+                            title = tr("No suppliers yet"),
+                            body = tr("Track wholesalers, distributors, and stock vendors for {0}.", businessName)
                         )
                     }
                 } else {
@@ -180,7 +181,7 @@ fun DirectoryScreen(
                                 supplier.notes?.let {
                                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                TextButton(onClick = { onDismissMessages(); editSupplier = supplier }) { Text("Edit") }
+                                TextButton(onClick = { onDismissMessages(); editSupplier = supplier }) { Text(tr("Edit")) }
                             }
                         }
                     }
@@ -258,31 +259,31 @@ private fun EditContactDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isCustomer) "Edit customer" else "Edit supplier") },
+        title = { Text(if (isCustomer) tr("Edit customer") else tr("Edit supplier")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(VendieSpacing.Sm)) {
-                OutlinedTextField(name, { name = it }, enabled = !locked, label = { Text("Name *") }, singleLine = true)
-                OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, enabled = !locked, label = { Text(tr("Name *")) }, singleLine = true)
+                OutlinedTextField(phone, { phone = it }, label = { Text(tr("Phone")) }, singleLine = true)
                 if (!isCustomer) {
-                    OutlinedTextField(focus, { focus = it }, label = { Text("What they supply") }, singleLine = true)
+                    OutlinedTextField(focus, { focus = it }, label = { Text(tr("What they supply")) }, singleLine = true)
                 }
-                OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, singleLine = true)
+                OutlinedTextField(notes, { notes = it }, label = { Text(tr("Notes")) }, singleLine = true)
                 if (locked) {
-                    Text("This customer owes money, so the name cannot change and they cannot be removed.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("This customer owes money, so the name cannot change and they cannot be removed."), style = MaterialTheme.typography.bodySmall)
                 } else {
                     TextButton(onClick = { if (confirmRemove) onRemove() else confirmRemove = true }) {
-                        Text(if (confirmRemove) "Tap again to remove" else "Remove", color = VendiePalette.Danger)
+                        Text(if (confirmRemove) tr("Tap again to remove") else tr("Remove"), color = VendiePalette.Danger)
                     }
                 }
-                errorMessage?.let { Text(it, color = VendiePalette.Danger) }
+                errorMessage?.let { Text(tr(it), color = VendiePalette.Danger) }
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 onSave(name, phone.ifBlank { null }, focus.ifBlank { null }, notes.ifBlank { null })
-            }) { Text("Save") }
+            }) { Text(tr("Save")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } }
     )
 }
 
@@ -318,13 +319,13 @@ private fun DirectoryBanner(message: String, isError: Boolean, onDismiss: () -> 
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = message,
+                text = tr(message),
                 color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f)
             )
             TextButton(onClick = onDismiss) {
-                Text(if (isError) "Dismiss" else "OK")
+                Text(if (isError) tr("Dismiss") else tr("OK"))
             }
         }
     }
@@ -345,20 +346,20 @@ private fun AddDirectoryEntryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isCustomer) "New Customer" else "New Supplier") },
+        title = { Text(if (isCustomer) tr("New Customer") else tr("New Supplier")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(VendieSpacing.Sm)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name *") },
+                    label = { Text(tr("Name *")) },
                     singleLine = true,
                     shape = RoundedCornerShape(VendieRadius.Input)
                 )
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
-                    label = { Text("Phone (optional)") },
+                    label = { Text(tr("Phone (optional)")) },
                     singleLine = true,
                     shape = RoundedCornerShape(VendieRadius.Input)
                 )
@@ -366,7 +367,7 @@ private fun AddDirectoryEntryDialog(
                     OutlinedTextField(
                         value = focus,
                         onValueChange = { focus = it },
-                        label = { Text("Supply focus (optional)") },
+                        label = { Text(tr("Supply focus (optional)")) },
                         singleLine = true,
                         shape = RoundedCornerShape(VendieRadius.Input)
                     )
@@ -374,7 +375,7 @@ private fun AddDirectoryEntryDialog(
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text("Notes (optional)") },
+                    label = { Text(tr("Notes (optional)")) },
                     singleLine = true,
                     shape = RoundedCornerShape(VendieRadius.Input)
                 )
@@ -391,11 +392,11 @@ private fun AddDirectoryEntryDialog(
                     }
                 }
             ) {
-                Text("Save")
+                Text(tr("Save"))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(tr("Cancel")) }
         }
     )
-}
+}

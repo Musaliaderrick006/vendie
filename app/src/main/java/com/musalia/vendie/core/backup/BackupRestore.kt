@@ -1,5 +1,6 @@
 package com.musalia.vendie.core.backup
 
+import com.musalia.vendie.core.common.tr
 import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
@@ -100,7 +101,7 @@ fun BackupControls(db: VendieDatabase, showBackup: Boolean, modifier: Modifier =
     ) { uri ->
         if (uri != null) scope.launch {
             message = runCatching { DatabaseBackup.save(context, db, uri) }
-                .fold({ "Backup saved." }, { "Backup failed: ${it.message}" })
+                .fold({ tr("Backup saved.") }, { tr("Backup failed: {0}", tr(it.message.orEmpty())) })
         }
     }
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -113,9 +114,9 @@ fun BackupControls(db: VendieDatabase, showBackup: Boolean, modifier: Modifier =
                 OutlinedButton(onClick = {
                     val date = SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date())
                     saveLauncher.launch("vendie-backup-$date.db")
-                }) { Text("Back up data") }
+                }) { Text(tr("Back up data")) }
             }
-            OutlinedButton(onClick = { openLauncher.launch(arrayOf("*/*")) }) { Text("Restore backup") }
+            OutlinedButton(onClick = { openLauncher.launch(arrayOf("*/*")) }) { Text(tr("Restore backup")) }
         }
         message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
@@ -123,19 +124,19 @@ fun BackupControls(db: VendieDatabase, showBackup: Boolean, modifier: Modifier =
     pendingRestore?.let { uri ->
         AlertDialog(
             onDismissRequest = { pendingRestore = null },
-            title = { Text("Restore this backup?") },
-            text = { Text("Everything now in the app will be replaced by the backup. The app will restart and you will sign in again.") },
+            title = { Text(tr("Restore this backup?")) },
+            text = { Text(tr("Everything now in the app will be replaced by the backup. The app will restart and you will sign in again.")) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingRestore = null
                     scope.launch {
                         runCatching { DatabaseBackup.restore(context, db, uri) }
                             .onSuccess { DatabaseBackup.restartApp(context) }
-                            .onFailure { message = "Restore failed: ${it.message}" }
+                            .onFailure { message = tr("Restore failed: {0}", tr(it.message.orEmpty())) }
                     }
-                }) { Text("Replace and restore") }
+                }) { Text(tr("Replace and restore")) }
             },
-            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text(tr("Cancel")) } }
         )
     }
 }

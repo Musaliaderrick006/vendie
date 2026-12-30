@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.home
 
+import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,7 +70,7 @@ fun HomeScreen(
             ) {
                 Column {
                     Text(
-                        "DASHBOARD",
+                        tr("DASHBOARD"),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -105,7 +106,7 @@ fun HomeScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "Sales today",
+                        tr("Sales today"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.8f)
                     )
@@ -174,14 +175,14 @@ fun HomeScreen(
                         )
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Inventory Health", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Inventory Health"), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "${summary.activeItemCount} active items • ${summary.lowStockCount} low stock",
+                            tr("{0} active items • {1} low stock", summary.activeItemCount, summary.lowStockCount),
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (isAlert) VendiePalette.Danger else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            "Retail value: ${formatMoney(summary.inventoryRetailValueCents, currencyCode)}",
+                            tr("Retail value: {0}", formatMoney(summary.inventoryRetailValueCents, currencyCode)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -192,7 +193,7 @@ fun HomeScreen(
 
         // Quick Actions
         item {
-            Text("Quick Actions", style = MaterialTheme.typography.titleMedium)
+            Text(tr("Quick Actions"), style = MaterialTheme.typography.titleMedium)
         }
 
         item {
@@ -205,7 +206,7 @@ fun HomeScreen(
                 ) {
                     Icon(Icons.Outlined.PointOfSale, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
-                    Text("Record Sale")
+                    Text(tr("Record Sale"))
                 }
                 OutlinedButton(
                     onClick = onOpenBusiness,
@@ -214,7 +215,7 @@ fun HomeScreen(
                 ) {
                     Icon(Icons.Outlined.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
-                    Text("Stock")
+                    Text(tr("Stock"))
                 }
             }
         }
@@ -234,12 +235,12 @@ fun HomeScreen(
                     ActionIcon(Icons.Outlined.Analytics, VendiePalette.EmeraldPrimary)
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "Reports and insights",
+                            tr("Reports and insights"),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            "Breakdown by payment method and inventory margin",
+                            tr("Breakdown by payment method and inventory margin"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
@@ -253,7 +254,7 @@ fun HomeScreen(
 @Composable
 private fun HeroStat(label: String, value: String) {
     Column {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.72f))
+        Text(tr(label), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.72f))
         Text(value, style = MaterialTheme.typography.titleMedium, color = Color.White)
     }
 }
@@ -273,7 +274,7 @@ private fun KpiCard(title: String, value: String, accent: Color, modifier: Modif
                     .clip(RoundedCornerShape(999.dp))
                     .background(accent)
             )
-            Text(title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         }
     }

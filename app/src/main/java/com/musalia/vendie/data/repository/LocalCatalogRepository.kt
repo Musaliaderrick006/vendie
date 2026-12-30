@@ -1,5 +1,6 @@
 package com.musalia.vendie.data.repository
 
+import com.musalia.vendie.core.common.tr
 import com.musalia.vendie.core.common.AppResult
 import com.musalia.vendie.core.common.IdGenerator
 import com.musalia.vendie.core.common.VendieLogger
@@ -163,7 +164,7 @@ class LocalCatalogRepository(
 
         val newQty = existing.quantityOnHand + signedDelta
         if (newQty < 0.0) {
-            return AppResult.Error("Insufficient stock (${existing.quantityOnHand} ${existing.unitLabel} available).")
+            return AppResult.Error(tr("Insufficient stock ({0} {1} available).", existing.quantityOnHand, existing.unitLabel))
         }
 
         val now = System.currentTimeMillis()
@@ -211,4 +212,4 @@ class LocalCatalogRepository(
         note = note,
         createdAtEpochMs = createdAtEpochMs
     )
-}
+}

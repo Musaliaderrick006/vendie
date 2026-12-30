@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.more
 
+import com.musalia.vendie.core.common.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.musalia.vendie.core.common.AppResult
@@ -62,7 +63,7 @@ class TeamViewModel(
         val businessId = _uiState.value.businessId ?: return
         viewModelScope.launch {
             when (val res = teamRepository.updateMemberRole(businessId, member.membershipId, member.role, newRole)) {
-                is AppResult.Success -> _uiState.value = _uiState.value.copy(statusMessage = "Updated ${member.fullName} to ${newRole.name}")
+                is AppResult.Success -> _uiState.value = _uiState.value.copy(statusMessage = tr("Updated {0} to {1}", member.fullName, tr(newRole.name)))
                 is AppResult.Error -> _uiState.value = _uiState.value.copy(errorMessage = res.message)
             }
         }
@@ -72,7 +73,7 @@ class TeamViewModel(
         val businessId = _uiState.value.businessId ?: return
         viewModelScope.launch {
             when (val res = teamRepository.removeMember(businessId, member.membershipId, member.role)) {
-                is AppResult.Success -> _uiState.value = _uiState.value.copy(statusMessage = "Removed ${member.fullName}")
+                is AppResult.Success -> _uiState.value = _uiState.value.copy(statusMessage = tr("Removed {0}", member.fullName))
                 is AppResult.Error -> _uiState.value = _uiState.value.copy(errorMessage = res.message)
             }
         }
@@ -81,4 +82,4 @@ class TeamViewModel(
     fun clearMessages() {
         _uiState.value = _uiState.value.copy(errorMessage = null, statusMessage = null)
     }
-}
+}

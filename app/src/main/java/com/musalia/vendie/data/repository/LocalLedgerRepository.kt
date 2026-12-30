@@ -1,5 +1,6 @@
 package com.musalia.vendie.data.repository
 
+import com.musalia.vendie.core.common.tr
 import com.musalia.vendie.core.common.AppResult
 import com.musalia.vendie.core.common.IdGenerator
 import com.musalia.vendie.data.local.dao.CatalogDao
@@ -59,7 +60,7 @@ class LocalLedgerRepository(
                 ?: return AppResult.Error("Selected item not found in active business.")
             val newQty = item.quantityOnHand - qty
             if (newQty < 0.0) {
-                return AppResult.Error("Insufficient stock for ${item.name} (${item.quantityOnHand} ${item.unitLabel} left).")
+                return AppResult.Error(tr("Insufficient stock for {0} ({1} {2} left).", item.name, item.quantityOnHand, item.unitLabel))
             }
             resolvedQty = qty
             stockSpec = LedgerDao.StockUpdateSpec(
@@ -143,7 +144,7 @@ class LocalLedgerRepository(
             val isService = item.unitLabel.equals(SERVICE_UNIT, ignoreCase = true)
             val newQty = item.quantityOnHand - qty
             if (!isService && newQty < 0.0) {
-                return AppResult.Error("Insufficient stock for ${item.name} (${item.quantityOnHand} ${item.unitLabel} left).")
+                return AppResult.Error(tr("Insufficient stock for {0} ({1} {2} left).", item.name, item.quantityOnHand, item.unitLabel))
             }
             if (!isService) stockSpec = LedgerDao.StockUpdateSpec(
                 dao = catalogDao,
@@ -220,7 +221,7 @@ class LocalLedgerRepository(
             val found = ledgerDao.findCreditAccountByName(businessId, name)
                 ?: return AppResult.Error("Customer debt account not found.")
             if (found.balanceRemainingCents < amount) {
-                return AppResult.Error("$name has already paid part of this debt, so it cannot be cancelled yet.")
+                return AppResult.Error(tr("{0} has already paid part of this debt, so it cannot be cancelled yet.", name))
             }
             val remaining = found.balanceRemainingCents - amount
             val total = found.totalOwedCents - amount
@@ -358,4 +359,4 @@ class LocalLedgerRepository(
         status = status,
         updatedAtEpochMs = updatedAtEpochMs
     )
-}
+}

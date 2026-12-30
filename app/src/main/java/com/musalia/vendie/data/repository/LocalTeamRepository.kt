@@ -1,5 +1,6 @@
 package com.musalia.vendie.data.repository
 
+import com.musalia.vendie.core.common.tr
 import com.musalia.vendie.core.common.AppResult
 import com.musalia.vendie.core.common.IdGenerator
 import com.musalia.vendie.data.local.dao.BusinessMemberDao
@@ -24,11 +25,11 @@ class LocalTeamRepository(
         if (role == BusinessRole.OWNER) return AppResult.Error("Cannot assign OWNER role here.")
 
         val user = userDao.findByEmail(cleanEmail)
-            ?: return AppResult.Error("No local account found for $cleanEmail. Create that account first.")
+            ?: return AppResult.Error(tr("No local account found for {0}. Create that account first.", cleanEmail))
 
         val existing = memberDao.findAnyMembership(businessId, user.id)
         if (existing != null) {
-            if (existing.isActive) return AppResult.Error("${user.fullName} is already on this team.")
+            if (existing.isActive) return AppResult.Error(tr("{0} is already on this team.", user.fullName))
             memberDao.updateRoleAndActivate(businessId, existing.id, role)
             return AppResult.Success(Unit)
         }
@@ -66,4 +67,4 @@ class LocalTeamRepository(
         memberDao.deactivate(businessId, membershipId)
         return AppResult.Success(Unit)
     }
-}
+}
