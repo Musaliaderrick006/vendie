@@ -15,6 +15,14 @@ fun tr(english: String, vararg args: Any?): String {
 }
 
 internal val swahili: Map<String, String> = mapOf(
+    "From {0}" to
+        "Kutoka {0}",
+    "Supplier (optional)" to
+        "Msambazaji (si lazima)",
+    "Total cost paid (optional)" to
+        "Jumla uliyolipa (si lazima)",
+    "A total cost updates this item's buying price." to
+        "Ukiweka jumla, bei ya kununua ya bidhaa hii itabadilika.",
     "Receipt #{0}" to
         "Risiti #{0}",
     "Total: {0}" to

@@ -275,6 +275,10 @@ fun VendieNavHost() {
                         catalogViewModel.createItem(name, sku, unit, cost, sell, qty, low, onDone)
                     },
                     onAdjustStock = catalogViewModel::adjustStock,
+                    supplierNames = directoryUiState.suppliers.map { it.name },
+                    onRecordPurchase = { itemId, qty, supplier, cost, note ->
+                        catalogViewModel.recordPurchase(itemId, qty, supplier, cost, activeBusiness?.currencyCode ?: "KES", note)
+                    },
                     onUpdateItem = catalogViewModel::updateItem,
                     onArchiveItem = catalogViewModel::archiveItem,
                     onDismissMessages = catalogViewModel::clearMessages

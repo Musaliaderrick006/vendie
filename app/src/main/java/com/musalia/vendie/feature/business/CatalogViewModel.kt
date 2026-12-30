@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.business
 
+import com.musalia.vendie.domain.model.StockPurchase
 import com.musalia.vendie.core.common.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -155,6 +156,33 @@ class CatalogViewModel(
                 )
                 is AppResult.Error -> _uiState.value = _uiState.value.copy(isSaving = false, errorMessage = res.message)
             }
+        }
+    }
+
+    /** Adds bought stock. A total cost also updates the item's buying price. */
+    fun recordPurchase(
+        itemId: String,
+        qtyText: String,
+        supplier: String,
+        totalCostMajor: String,
+        currencyCode: String,
+        note: String?
+    ) {
+        val businessId = _uiState.value.businessId ?: return
+        val item = _uiState.value.items.firstOrNull { it.id == itemId } ?: return
+        val qty = qtyText.trim().toDoubleOrNull()
+        if (qty == null || !(qty > 0.0)) return setError("Enter a valid quantity.")
+        val totalCents = parseMajorToCents(totalCostMajor) ?: return setError("Enter a valid cost price.")
+
+        viewModelScope.launch {
+            val unitCost = StockPurchase.unitCostCents(totalCents, qty)
+            if (unitCost != null) {
+                val updated = catalogRepository.updateItem(
+                    businessId, itemId, item.name, item.unitLabel, unitCost, item.sellingPriceCents, item.lowStockThreshold
+                )
+                if (updated is AppResult.Error) return@launch setError(updated.message)
+            }
+            adjustStock(itemId, StockMovementType.RESTOCK, qtyText, StockPurchase.note(supplier, totalCents, currencyCode, note))
         }
     }
 

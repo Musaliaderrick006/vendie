@@ -1,5 +1,6 @@
 package com.musalia.vendie.feature.business
 
+import androidx.compose.foundation.horizontalScroll
 import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -55,8 +56,12 @@ fun BusinessScreen(
     onArchiveItem: (String, () -> Unit) -> Unit,
     onDismissMessages: () -> Unit,
     modifier: Modifier = Modifier,
-    pack: IndustryPackType = IndustryPackType.RETAIL_KIOSK
+    pack: IndustryPackType = IndustryPackType.RETAIL_KIOSK,
+    supplierNames: List<String> = emptyList(),
+    onRecordPurchase: (itemId: String, qtyText: String, supplier: String, totalCost: String, note: String?) -> Unit
 ) {
+    var buySupplier by remember { mutableStateOf("") }
+    var buyCost by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
     var adjustTarget by remember { mutableStateOf<Pair<CatalogItemRecord, StockMovementType>?>(null) }
     var adjustQty by remember { mutableStateOf("1") }
@@ -149,7 +154,7 @@ fun BusinessScreen(
                         }) { Text(tr("Edit")) }
                         if (!item.isService) {
                             OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = {
-                                adjustQty = "1"; adjustNote = ""; adjustTarget = item to StockMovementType.RESTOCK
+                                adjustQty = "1"; adjustNote = ""; buySupplier = ""; buyCost = ""; adjustTarget = item to StockMovementType.RESTOCK
                             }) { Text(tr("Add stock")) }
                             OutlinedButton(shape = RoundedCornerShape(10.dp), onClick = {
                                 adjustQty = "1"; adjustNote = ""; adjustTarget = item to StockMovementType.WASTAGE
@@ -211,7 +216,10 @@ fun BusinessScreen(
             onDismissRequest = { adjustTarget = null },
             title = { Text(tr(if (adding) "Add stock to {0}" else "Remove stock from {0}", item.name)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     if (!adding) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(
@@ -228,13 +236,32 @@ fun BusinessScreen(
                         Text(tr("To sell an item, use Record Sale."), style = MaterialTheme.typography.bodySmall)
                     }
                     ItemField(adjustQty, { adjustQty = it }, tr("Quantity ({0})", item.unitLabel), KeyboardType.Decimal)
+                    if (adding) {
+                        if (supplierNames.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                supplierNames.forEach { name ->
+                                    FilterChip(selected = buySupplier == name, onClick = { buySupplier = name }, label = { Text(name) })
+                                }
+                            }
+                        }
+                        ItemField(buySupplier, { buySupplier = it }, "Supplier (optional)")
+                        ItemField(buyCost, { buyCost = it }, tr("Total cost paid (optional)"), KeyboardType.Decimal)
+                        Text(tr("A total cost updates this item's buying price."), style = MaterialTheme.typography.bodySmall)
+                    }
                     ItemField(adjustNote, { adjustNote = it }, "Note (optional)")
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     val quantity = if (type == StockMovementType.ADJUSTMENT) "-${adjustQty.trim()}" else adjustQty
-                    onAdjustStock(item.id, type, quantity, adjustNote.ifBlank { null })
+                    if (adding) {
+                        onRecordPurchase(item.id, quantity, buySupplier, buyCost, adjustNote.ifBlank { null })
+                    } else {
+                        onAdjustStock(item.id, type, quantity, adjustNote.ifBlank { null })
+                    }
                     adjustTarget = null
                 }) { Text(tr("Save")) }
             },
