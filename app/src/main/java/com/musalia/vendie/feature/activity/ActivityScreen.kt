@@ -1,5 +1,8 @@
 package com.musalia.vendie.feature.activity
 
+import com.musalia.vendie.domain.model.ReceiptTextFormatter
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
 import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -74,6 +77,7 @@ fun ActivityScreen(
     onCancelEntry: (entryId: String, reason: String, onSuccess: () -> Unit) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var showSaleDialog by remember { mutableStateOf(false) }
     var showExpenseDialog by remember { mutableStateOf(false) }
     var adjustTarget by remember { mutableStateOf<LedgerEntryRecord?>(null) }
@@ -192,10 +196,22 @@ fun ActivityScreen(
                     )
                 }
                 if (LedgerReversal.canCancel(uiState.entries, entry)) {
-                    TextButton(
-                        onClick = { onDismissMessages(); adjustTarget = entry },
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    ) { Text(tr("Cancel")) }
+                    Row(Modifier.padding(horizontal = 8.dp)) {
+                        TextButton(onClick = { onDismissMessages(); adjustTarget = entry }) { Text(tr("Cancel")) }
+                        if (entry.type == LedgerEntryType.SALE) {
+                            TextButton(onClick = {
+                                val legs = LedgerReversal.group(uiState.entries, entry)
+                                val itemName = catalogItems.firstOrNull { it.id == entry.catalogItemId }?.name
+                                val send = Intent(Intent.ACTION_SEND)
+                                    .setType("text/plain")
+                                    .putExtra(
+                                        Intent.EXTRA_TEXT,
+                                        ReceiptTextFormatter.formatSale(businessName, currencyCode, legs, itemName)
+                                    )
+                                context.startActivity(Intent.createChooser(send, tr("Share receipt")))
+                            }) { Text(tr("Share receipt")) }
+                        }
+                    }
                 }
             }
         }
