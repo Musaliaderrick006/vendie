@@ -35,6 +35,7 @@ fun MoreSettingsScreen(
     onOpenCoach: () -> Unit,
     onOpenPassport: () -> Unit,
     onExportCsv: () -> Unit,
+    onOpenAccount: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -78,6 +79,8 @@ fun MoreSettingsScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
+                    SettingsRow("Account & Backup", "Businesses, team, backup, log out", onOpenAccount)
+                    HorizontalDivider()
                     SettingsRow("Customers & Suppliers", "Manage business directory", onOpenDirectory)
                     HorizontalDivider()
                     SettingsRow("Orders, Jobs & Appointments", "Track active work items", onOpenWorkItems)
@@ -109,4 +112,4 @@ private fun SettingsRow(title: String, subtitle: String, onClick: () -> Unit) {
         }
         Text(">", style = MaterialTheme.typography.titleMedium, color = VendiePalette.EmeraldPrimary)
     }
-}
+}

@@ -1,5 +1,6 @@
 package com.musalia.vendie.core.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -58,8 +59,10 @@ fun VendieSubHub(
     onUpdateSupplier: (String, String, String?, String?, String?, () -> Unit) -> Unit,
     onRemoveContact: (String, Boolean, () -> Unit) -> Unit,
     onCancelWorkItem: (String) -> Unit,
+    accountContent: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    BackHandler(enabled = hubState.canGoBack, onBack = onBack)
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -85,8 +88,10 @@ fun VendieSubHub(
                 onOpenCoach = { onNavigate(VendieSubRoute.COACH) },
                 onOpenPassport = { onNavigate(VendieSubRoute.PASSPORT) },
                 onExportCsv = onExportCsv,
+                onOpenAccount = { onNavigate(VendieSubRoute.ACCOUNT) },
                 modifier = contentMod
             )
+            VendieSubRoute.ACCOUNT -> accountContent(contentMod)
             VendieSubRoute.DIRECTORY -> DirectoryScreen(
                 businessName = businessName,
                 uiState = directoryState,
@@ -133,4 +138,4 @@ fun VendieSubHub(
             )
         }
     }
-}
+}

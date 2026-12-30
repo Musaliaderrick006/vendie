@@ -70,7 +70,7 @@ private fun WelcomeScreen(infoMessage: String?, onCreateAccount: () -> Unit, onS
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Brush.linearGradient(listOf(VendiePalette.EmeraldPrimary, VendiePalette.EmeraldDark)))
+                .background(Brush.linearGradient(listOf(VendiePalette.HeroStart, VendiePalette.HeroEnd)))
                 .padding(28.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -216,4 +216,4 @@ private fun BannerMessage(text: String, isError: Boolean) {
             color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark
         )
     }
-}
+}

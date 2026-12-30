@@ -98,7 +98,7 @@ fun HomeScreen(
                     .clip(RoundedCornerShape(22.dp))
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(VendiePalette.EmeraldPrimary, VendiePalette.EmeraldDark)
+                            colors = listOf(VendiePalette.HeroStart, VendiePalette.HeroEnd)
                         )
                     )
                     .padding(20.dp)
@@ -282,7 +282,7 @@ private fun KpiCard(title: String, value: String, accent: Color, modifier: Modif
 @Composable
 private fun ActionIcon(icon: ImageVector, tint: Color) {
     Box(
-        modifier = Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.75f)),
+        modifier = Modifier.size(38.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
@@ -290,4 +290,4 @@ private fun ActionIcon(icon: ImageVector, tint: Color) {
 }
 
 private fun formatMoney(cents: Long, currencyCode: String): String =
-    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)
+    String.format(Locale.US, "%s %,.2f", currencyCode, cents / 100.0)

@@ -64,7 +64,7 @@ fun MoreScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("WORKSPACE", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
-                Text("More", style = MaterialTheme.typography.headlineMedium)
+                Text("Your account", style = MaterialTheme.typography.headlineMedium)
             }
         }
 
@@ -208,4 +208,4 @@ private fun StatusBanner(message: String, isError: Boolean, onDismiss: () -> Uni
             TextButton(onClick = onDismiss) { Text(if (isError) "Dismiss" else "OK") }
         }
     }
-}
+}

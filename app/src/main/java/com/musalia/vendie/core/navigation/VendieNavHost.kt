@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Storefront
@@ -92,7 +91,6 @@ enum class VendieTab(val route: String, val label: String, val icon: ImageVector
     BUSINESS("business", "Business", Icons.Outlined.Storefront),
     ACTIVITY("activity", "Activity", Icons.AutoMirrored.Outlined.ReceiptLong),
     INSIGHTS("insights", "Insights", Icons.Outlined.Analytics),
-    HUB("hub", "Hub", Icons.Outlined.Dashboard),
     MORE("more", "More", Icons.Outlined.MoreHoriz)
 }
 
@@ -297,7 +295,7 @@ fun VendieNavHost() {
                     items = catalogUiState.items
                 )
             }
-            composable(VendieTab.HUB.route) {
+            composable(VendieTab.MORE.route) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     hubBundle.lastExportSummary?.let { summaryText ->
                         Surface(
@@ -406,30 +404,30 @@ fun VendieNavHost() {
                         onUpdateSupplier = directoryViewModel::updateSupplier,
                         onRemoveContact = directoryViewModel::removeContact,
                         onCancelWorkItem = workItemsViewModel::cancelWorkItem,
+                        accountContent = { accountModifier ->
+                            Column(modifier = accountModifier.fillMaxSize()) {
+                                BackupControls(db, showBackup = true, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                                MoreScreen(
+                                    user = currentUser,
+                                    activeBusiness = activeBusiness,
+                                    businesses = businesses,
+                                    teamUiState = teamUiState,
+                                    onSelectBusiness = sessionStore::setActiveBusiness,
+                                    onAddBusiness = { showCreateBusinessSheet = true },
+                                    onAddMember = teamViewModel::addMember,
+                                    onUpdateMemberRole = teamViewModel::updateRole,
+                                    onRemoveMember = teamViewModel::removeMember,
+                                    onDismissTeamMessages = teamViewModel::clearMessages,
+                                    onLogout = authViewModel::logout
+                                )
+                            }
+                        },
                         onSelectCoachPeriod = { period -> hubBundle = VendieHubStateCoordinator.selectPeriod(hubBundle, period) },
                         onTogglePassportLocation = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareLocation = v) },
                         onTogglePassportHistory = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareOperatingHistory = v) },
                         onTogglePassportPerformance = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, sharePerformanceIndicators = v) },
                         onTogglePassportContact = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareContactDetails = v) }
                     )
-                }
-            }
-            composable(VendieTab.MORE.route) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    BackupControls(db, showBackup = true, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                MoreScreen(
-                    user = currentUser,
-                    activeBusiness = activeBusiness,
-                    businesses = businesses,
-                    teamUiState = teamUiState,
-                    onSelectBusiness = sessionStore::setActiveBusiness,
-                    onAddBusiness = { showCreateBusinessSheet = true },
-                    onAddMember = teamViewModel::addMember,
-                    onUpdateMemberRole = teamViewModel::updateRole,
-                    onRemoveMember = teamViewModel::removeMember,
-                    onDismissTeamMessages = teamViewModel::clearMessages,
-                    onLogout = authViewModel::logout
-                )
                 }
             }
         }
