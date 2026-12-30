@@ -99,8 +99,12 @@ class LocalAuthRepository(
 
         val storedPhone = user.phone?.replace(Regex("\\s+"), "")
         val providedPhone = phone?.trim()?.replace(Regex("\\s+"), "")?.ifBlank { null }
-        if (storedPhone != null && providedPhone != null && storedPhone != providedPhone) {
-            return AppResult.Error("Phone number does not match this account.")
+        // Knowing the email alone must not be enough to take over an account.
+        if (storedPhone == null) {
+            return AppResult.Error("This account has no saved phone number, so the password cannot be reset.")
+        }
+        if (storedPhone != providedPhone) {
+            return AppResult.Error("Enter the phone number saved on this account.")
         }
 
         val hashed = PasswordHasher.hash(newPassword)
@@ -186,4 +190,4 @@ class LocalBusinessRepository(
         isActive = isActive,
         createdAtEpochMs = createdAtEpochMs
     )
-}
+}

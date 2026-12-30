@@ -4,6 +4,10 @@ import com.musalia.vendie.data.local.entity.AuditEventEntity
 import com.musalia.vendie.domain.model.WorkItemStatus
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBarsPadding
+import com.musalia.vendie.core.backup.BackupControls
+import com.musalia.vendie.feature.auth.AuthMode
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -124,7 +128,14 @@ fun VendieNavHost() {
 
     val userId = session.activeUserId
     if (userId == null) {
-        AuthGateScreen(authUiState, authViewModel::setMode, authViewModel::login, authViewModel::register, authViewModel::resetPassword)
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.weight(1f)) {
+                AuthGateScreen(authUiState, authViewModel::setMode, authViewModel::login, authViewModel::register, authViewModel::resetPassword)
+            }
+            if (authUiState.mode == AuthMode.WELCOME) {
+                BackupControls(db, showBackup = false, modifier = Modifier.navigationBarsPadding().padding(16.dp))
+            }
+        }
         return
     }
 
@@ -405,6 +416,7 @@ fun VendieNavHost() {
             }
             composable(VendieTab.MORE.route) {
                 Column(modifier = Modifier.fillMaxSize()) {
+                    BackupControls(db, showBackup = true, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 MoreScreen(
                     user = currentUser,
                     activeBusiness = activeBusiness,

@@ -140,11 +140,11 @@ private fun SignUpScreen(uiState: AuthUiState, onRegister: (String, String, Stri
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    AuthFormScaffold(title = "Create account", subtitle = "Your data stays encrypted on this device.") {
+    AuthFormScaffold(title = "Create account", subtitle = "Your data stays on this device.") {
         uiState.errorMessage?.let { BannerMessage(it, isError = true) }
         OutlinedTextField(fullName, { fullName = it }, label = { Text("Full Name") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
         OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, shape = RoundedCornerShape(12.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(phone, { phone = it }, label = { Text("Phone (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(phone, { phone = it }, label = { Text("Phone (needed to reset a password)") }, singleLine = true, shape = RoundedCornerShape(12.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
         OutlinedTextField(password, { password = it }, label = { Text("Password (6+ chars)") }, singleLine = true, shape = RoundedCornerShape(12.dp), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
         Button(
             onClick = { onRegister(fullName, email, phone.ifBlank { null }, password) },
@@ -161,10 +161,10 @@ private fun RecoverPasswordScreen(uiState: AuthUiState, onResetPassword: (String
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
-    AuthFormScaffold(title = "Reset password", subtitle = "Verify your saved details to rotate your local salted hash.") {
+    AuthFormScaffold(title = "Reset password", subtitle = "Enter the email and phone number saved on this account.") {
         uiState.errorMessage?.let { BannerMessage(it, isError = true) }
         OutlinedTextField(email, { email = it }, label = { Text("Account Email") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(phone, { phone = it }, label = { Text("Saved Phone (optional)") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(phone, { phone = it }, label = { Text("Saved Phone") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
         OutlinedTextField(newPassword, { newPassword = it }, label = { Text("New Password (6+ chars)") }, singleLine = true, shape = RoundedCornerShape(12.dp), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
         Button(
             onClick = { onResetPassword(email, phone.ifBlank { null }, newPassword) },
@@ -216,4 +216,4 @@ private fun BannerMessage(text: String, isError: Boolean) {
             color = if (isError) VendiePalette.Danger else VendiePalette.EmeraldDark
         )
     }
-}
+}
