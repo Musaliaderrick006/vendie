@@ -15,6 +15,22 @@ fun tr(english: String, vararg args: Any?): String {
 }
 
 internal val swahili: Map<String, String> = mapOf(
+    "What kind of business?" to
+        "Ni biashara ya aina gani?",
+    "Retail & Kiosk" to
+        "Duka na Kioski",
+    "Food & Produce" to
+        "Chakula na Mazao",
+    "Fashion & Mitumba" to
+        "Mitindo na Mitumba",
+    "Salon & Personal Care" to
+        "Saluni na Urembo",
+    "Repair & Maintenance" to
+        "Ufundi na Matengenezo",
+    "Freelancer & Services" to
+        "Huduma Binafsi",
+    "Workshop & Trades" to
+        "Karakana na Ufundi",
     "SALES & LEDGER" to
         "MAUZO NA DAFTARI",
     "+ Record Sale" to

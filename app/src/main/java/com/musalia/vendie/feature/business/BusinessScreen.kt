@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.musalia.vendie.core.ui.VendiePalette
+import com.musalia.vendie.domain.model.IndustryPackType
 import com.musalia.vendie.domain.model.CatalogItemRecord
 import com.musalia.vendie.domain.model.MoneyText
 import com.musalia.vendie.domain.model.SERVICE_UNIT
@@ -53,7 +54,8 @@ fun BusinessScreen(
     onUpdateItem: (String, String, String, String, String, String, () -> Unit) -> Unit,
     onArchiveItem: (String, () -> Unit) -> Unit,
     onDismissMessages: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pack: IndustryPackType = IndustryPackType.RETAIL_KIOSK
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
     var adjustTarget by remember { mutableStateOf<Pair<CatalogItemRecord, StockMovementType>?>(null) }
@@ -74,6 +76,7 @@ fun BusinessScreen(
                 Column(Modifier.weight(1f)) {
                     Text(tr("CATALOG & STOCK"), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = VendiePalette.EmeraldPrimary)
                     Text(businessName, style = MaterialTheme.typography.headlineMedium)
+                    Text(tr(pack.label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         tr("{0} items • {1} low stock", uiState.items.size, lowStockCount),
                         style = MaterialTheme.typography.bodySmall,
@@ -179,6 +182,7 @@ fun BusinessScreen(
         ItemDialog(
             currencyCode = currencyCode,
             existing = null,
+            startAsService = !pack.supportsStockTracking,
             isSaving = uiState.isSaving,
             errorMessage = uiState.errorMessage,
             onDismiss = { showAddDialog = false; onDismissMessages() },
@@ -243,13 +247,14 @@ fun BusinessScreen(
 private fun ItemDialog(
     currencyCode: String,
     existing: CatalogItemRecord?,
+    startAsService: Boolean = false,
     isSaving: Boolean,
     errorMessage: String?,
     onDismiss: () -> Unit,
     onArchive: (() -> Unit)?,
     onSubmit: (String, String?, String, String, String, String, String) -> Unit
 ) {
-    var isService by remember { mutableStateOf(existing?.isService == true) }
+    var isService by remember { mutableStateOf(existing?.isService ?: startAsService) }
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var sku by remember { mutableStateOf("") }
     var unit by remember { mutableStateOf(existing?.takeUnless { it.isService }?.unitLabel ?: "pcs") }

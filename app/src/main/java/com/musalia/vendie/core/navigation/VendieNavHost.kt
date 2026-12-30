@@ -56,7 +56,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.musalia.vendie.core.database.VendieDatabase
+import com.musalia.vendie.core.session.PassportConsentStore
 import com.musalia.vendie.core.session.SessionStore
+import com.musalia.vendie.domain.model.IndustryPackType
+import com.musalia.vendie.domain.model.PassportVisibilityConsent
 import com.musalia.vendie.data.repository.LocalAuthRepository
 import com.musalia.vendie.data.repository.LocalBusinessRepository
 import com.musalia.vendie.data.repository.LocalCatalogRepository
@@ -181,6 +184,7 @@ fun VendieNavHost() {
         if (id == null) kotlinx.coroutines.flow.flowOf(0) else db.syncDao().observePendingCount(id)
     }.collectAsState(initial = 0)
 
+    val consentStore = remember { PassportConsentStore(context) }
     var hubBundle by remember(activeBusiness?.id) {
         mutableStateOf(
             VendieHubBundleState(
@@ -189,11 +193,17 @@ fun VendieNavHost() {
                         businessId = activeBusiness?.id ?: "local",
                         displayName = activeBusiness?.name ?: "Vendie",
                         category = activeBusiness?.category ?: "Retail",
+                        consent = activeBusiness?.id?.let { consentStore.load(it) } ?: PassportVisibilityConsent(),
                         updatedAtEpochMs = System.currentTimeMillis()
                     )
                 )
             )
         )
+    }
+
+    val applyConsent: (VendieHubBundleState) -> Unit = { updated ->
+        hubBundle = updated
+        activeBusiness?.id?.let { consentStore.save(it, updated.passportState.passport.consent) }
     }
 
     val coachState = remember(
@@ -260,6 +270,7 @@ fun VendieNavHost() {
                     businessName = activeBusiness?.name ?: "Business",
                     currencyCode = activeBusiness?.currencyCode ?: "KES",
                     uiState = catalogUiState,
+                    pack = IndustryPackType.fromCategory(activeBusiness?.category ?: ""),
                     onCreateItem = { name, sku, unit, cost, sell, qty, low, onDone ->
                         catalogViewModel.createItem(name, sku, unit, cost, sell, qty, low, onDone)
                     },
@@ -426,10 +437,10 @@ fun VendieNavHost() {
                             }
                         },
                         onSelectCoachPeriod = { period -> hubBundle = VendieHubStateCoordinator.selectPeriod(hubBundle, period) },
-                        onTogglePassportLocation = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareLocation = v) },
-                        onTogglePassportHistory = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareOperatingHistory = v) },
-                        onTogglePassportPerformance = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, sharePerformanceIndicators = v) },
-                        onTogglePassportContact = { v -> hubBundle = VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareContactDetails = v) }
+                        onTogglePassportLocation = { v -> applyConsent(VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareLocation = v)) },
+                        onTogglePassportHistory = { v -> applyConsent(VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareOperatingHistory = v)) },
+                        onTogglePassportPerformance = { v -> applyConsent(VendieHubStateCoordinator.updatePassportConsent(hubBundle, sharePerformanceIndicators = v)) },
+                        onTogglePassportContact = { v -> applyConsent(VendieHubStateCoordinator.updatePassportConsent(hubBundle, shareContactDetails = v)) }
                     )
                 }
             }

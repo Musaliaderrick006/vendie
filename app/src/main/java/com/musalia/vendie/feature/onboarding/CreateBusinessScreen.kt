@@ -1,5 +1,9 @@
 package com.musalia.vendie.feature.onboarding
 
+import com.musalia.vendie.domain.model.IndustryPackType
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
 import com.musalia.vendie.core.common.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,6 +74,15 @@ fun CreateBusinessScreen(
                         }
                     }
                     OutlinedTextField(name, { name = it }, label = { Text(tr("Business Name")) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                    Text(tr("What kind of business?"), style = MaterialTheme.typography.titleSmall)
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        IndustryPackType.entries.forEach { pack ->
+                            FilterChip(selected = category == pack.label, onClick = { category = pack.label }, label = { Text(tr(pack.label)) })
+                        }
+                    }
                     OutlinedTextField(category, { category = it }, label = { Text(tr("Category")) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(country, { country = it }, label = { Text(tr("Country")) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(currencyCode, { currencyCode = it }, label = { Text(tr("Currency Code")) }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
@@ -88,4 +101,4 @@ fun CreateBusinessScreen(
             }
         }
     }
-}
+}
